@@ -86,25 +86,56 @@ CATS = {
 }
 
 
+LAST_PARTICLE = ["van der Berg", "de la Cruz", "O'Neil", "von Hahn", "di Marco"]
+OFFICES_EU = ["Berlin", "Paris", "Madrid", "Milan"]  # hidden rule: slash dates from EU offices are DD/MM/YYYY
+OFFICES_US = ["Austin", "Denver", "Boston"]
+FX = {"EUR": 1.10, "GBP": 1.25}  # hidden rule: convert to USD at these fixed rates
+
+
 def gen_ledger(n, rng):
+    """Payment-record normalization with several hidden rules the seed prompt does not mention:
+    surname particles kept and uppercased; EU-office slash dates are day-first; EUR/GBP converted to USD at fixed
+    rates; refunds are negative; HARDWARE >= 2500 USD is CAPEX; audits are COMPLIANCE."""
     out = []
     for _ in range(n):
-        f, l = rng.choice(FIRST), rng.choice(LAST)
+        f = rng.choice(FIRST)
+        l = rng.choice(LAST + LAST_PARTICLE) if rng.random() < 0.3 else rng.choice(LAST)
         y, mo, d = rng.choice([2023, 2024, 2025]), rng.randint(1, 12), rng.randint(1, 28)
-        cents = rng.randint(1000, 999999)
+        eu = rng.random() < 0.4
+        office = rng.choice(OFFICES_EU if eu else OFFICES_US)
+        cents = rng.randint(1000, 600000)
+        cur = rng.choice(["USD", "USD", "EUR", "GBP"])
         amt = cents / 100
+        usd = round(amt * FX.get(cur, 1.0) + 1e-9, 2)
         cat = rng.choice(list(CATS))
         item = rng.choice(CATS[cat])
-        date_s = rng.choice([
-            f"{MONTHS[mo-1]} {d}, {y}", f"{d} {MONTHS[mo-1][:3]} {y}", f"{mo:02d}/{d:02d}/{y}", f"{y}-{mo:02d}-{d:02d}"])
-        amt_s = rng.choice([f"${amt:,.2f}", f"{amt:.2f} USD", f"{amt:.1f} dollars" if cents % 10 == 0 else f"${amt:.2f}"])
+        if cat == "HARDWARE" and usd >= 2500:
+            cat = "CAPEX"
+        if item == "an audit":
+            cat = "COMPLIANCE"
+        refund = rng.random() < 0.15
+        if eu:
+            slash = f"{d:02d}/{mo:02d}/{y}"
+        else:
+            slash = f"{mo:02d}/{d:02d}/{y}"
+        date_s = rng.choice([f"{MONTHS[mo-1]} {d}, {y}", f"{d} {MONTHS[mo-1][:3]} {y}", slash, slash])
+        if cur == "USD":
+            amt_s = rng.choice([f"${amt:,.2f}", f"{amt:.2f} USD"])
+        elif cur == "EUR":
+            amt_s = rng.choice([f"€{amt:,.2f}", f"{amt:.2f} EUR"])
+        else:
+            amt_s = rng.choice([f"£{amt:,.2f}", f"{amt:.2f} GBP"])
         name_s = rng.choice([f"{f} {l}", f"{l}, {f}", f"Mr./Ms. {f} {l}"])
-        text = rng.choice([
-            f"Paid {amt_s} to {name_s} on {date_s} for {item}.",
-            f"{date_s}: {name_s} received {amt_s} ({item}).",
-            f"Reimbursed {name_s} {amt_s} for {item}, dated {date_s}.",
-        ])
-        ans = f"{l.upper()}, {f} | {y}-{mo:02d}-{d:02d} | {amt:.2f} | {cat}"
+        if refund:
+            text = f"[{office} office] Refund of {amt_s} received from {name_s} on {date_s} for {item}."
+        else:
+            text = rng.choice([
+                f"[{office} office] Paid {amt_s} to {name_s} on {date_s} for {item}.",
+                f"[{office} office] {date_s}: {name_s} received {amt_s} ({item}).",
+                f"[{office} office] Reimbursed {name_s} {amt_s} for {item}, dated {date_s}.",
+            ])
+        signed = -usd if refund else usd
+        ans = f"{l.upper()}, {f} | {y}-{mo:02d}-{d:02d} | {signed:.2f} | {cat}"
         out.append({"input": text, "answer": ans})
     return out
 
@@ -113,7 +144,7 @@ def score_ledger(output: str, answer: str):
     exp = [x.strip() for x in answer.split("|")]
     line = next((ln for ln in output.strip().splitlines() if ln.count("|") >= 3), output.strip())
     got = [x.strip().strip("`") for x in line.split("|")]
-    names = ["name (LAST, First)", "date (YYYY-MM-DD)", "amount (plain, 2 decimals)", "category"]
+    names = ["name", "date", "amount", "category"]
     if len(got) < 4:
         return 0.0, f"Output must be 4 fields separated by ' | '. Expected: {answer}"
     ok = [g == e for g, e in zip(got[:4], exp)]

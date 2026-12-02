@@ -1,7 +1,7 @@
 """Benchmark harness: run GEPA on hidden-rule tasks, report held-out test score of the returned best candidate.
 
 Usage: python research/harness.py --tag baseline [--tasks triage,ledger] [--seeds 0,1,2,3,4] [--budget 300]
-Task LM: local Qwen2.5-1.5B-Instruct (greedy, disk-cached). Reflection LM: DeepSeek deepseek-chat (disk-cached).
+Task LM: DeepSeek deepseek-chat (temperature 0, disk-cached). Reflection LM: DeepSeek deepseek-chat (disk-cached).
 """
 
 import argparse
@@ -16,8 +16,6 @@ import time
 sys.path.insert(0, os.path.dirname(__file__))
 
 import requests
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 import gepa
 from gepa.core.adapter import EvaluationBatch
@@ -28,7 +26,17 @@ CACHE = sqlite3.connect(os.path.join(HERE, "cache.sqlite"), check_same_thread=Fa
 CACHE.execute("create table if not exists c (k text primary key, v text)")
 LOCK = threading.Lock()
 GPU_LOCK = threading.Lock()
-STATS = {"refl_calls": 0, "refl_in": 0, "refl_out": 0, "task_gen": 0}
+STATS = {"refl_calls": 0, "refl_in": 0, "refl_out": 0, "task_gen": 0, "task_in": 0, "task_out": 0}
+MAX_COST = [1.5]  # USD per harness invocation; overridden by --max-cost
+
+
+def spent():
+    return (STATS["refl_in"] + STATS["task_in"]) * 0.28e-6 + (STATS["refl_out"] + STATS["task_out"]) * 0.42e-6
+
+
+def check_budget():
+    if spent() > MAX_COST[0]:
+        raise SystemExit(f"Spend cap reached (${spent():.2f} > ${MAX_COST[0]:.2f}); stopping.")
 
 
 def cget(k):
@@ -47,81 +55,45 @@ def h(*parts):
     return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 
 
-class LocalLM:
-    # GPU is shared with another agent: keep our footprint small, fixed and checked.
-    CAP_GB = 3.6  # hard allocator cap for this process (weights ~3.1 GB fp16 + small KV cache)
-    MARGIN_GB = 1.0  # free VRAM that must remain for others when we start
-    MIN_FREE_GB = 0.4  # pause generation if the card's free VRAM drops below this
-    BATCH = 8
-    MAX_LEN = 1536
+class ApiLM:
+    """Task model via DeepSeek API (temperature 0, disk-cached). No local GPU use."""
 
-    def __init__(self, name="Qwen/Qwen2.5-1.5B-Instruct"):
-        self.name = name
-        free, total = (x / 2**30 for x in torch.cuda.mem_get_info())
-        need = self.CAP_GB + self.MARGIN_GB
-        if free < need:
-            raise SystemExit(f"Refusing to start: {free:.1f} GB VRAM free, need {need:.1f} GB (cap + margin).")
-        torch.cuda.set_per_process_memory_fraction(self.CAP_GB / total)
-        self.tok = AutoTokenizer.from_pretrained(name, padding_side="left")
-        self.model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16).cuda().eval()
-        print(f"LocalLM loaded; allocator cap {self.CAP_GB} GB of {total:.1f} GB; "
-              f"allocated {torch.cuda.memory_allocated() / 2**30:.2f} GB", flush=True)
+    name = "deepseek-chat"
 
-    def __call__(self, systems, users, max_new_tokens=64):
-        with GPU_LOCK:
-            return self._call(systems, users, max_new_tokens)
+    def __call__(self, systems, users, max_new_tokens=96):
+        from concurrent.futures import ThreadPoolExecutor
 
-    def _wait_for_headroom(self):
-        for _ in range(120):  # up to ~10 min
-            free = torch.cuda.mem_get_info()[0] / 2**30
-            if free >= self.MIN_FREE_GB:
-                return
-            print(f"VRAM low ({free:.2f} GB free); pausing generation", flush=True)
-            torch.cuda.empty_cache()
-            time.sleep(5)
-        raise RuntimeError("VRAM stayed exhausted for 10 minutes; aborting")
-
-    def _generate(self, texts, max_new_tokens):
-        bs = len(texts)
-        while True:
-            try:
-                res = []
-                for s in range(0, len(texts), bs):
-                    self._wait_for_headroom()
-                    enc = self.tok(texts[s : s + bs], return_tensors="pt", padding=True, truncation=True,
-                                   max_length=self.MAX_LEN).to("cuda")
-                    with torch.no_grad():
-                        gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
-                                                  pad_token_id=self.tok.eos_token_id)
-                    n = enc["input_ids"].shape[1]
-                    res += [self.tok.decode(g[n:], skip_special_tokens=True).strip() for g in gen]
-                    del enc, gen
-                return res
-            except torch.cuda.OutOfMemoryError:
-                torch.cuda.empty_cache()
-                if bs == 1:
-                    time.sleep(10)
-                bs = max(1, bs // 2)
-                print(f"OOM inside cap; retrying with batch {bs}", flush=True)
-
-    def _call(self, systems, users, max_new_tokens):
         keys = [h("task", self.name, s, u) for s, u in zip(systems, users)]
         outs = [cget(k) for k in keys]
         todo = [i for i, o in enumerate(outs) if o is None]
-        for start in range(0, len(todo), self.BATCH):
-            idx = todo[start : start + self.BATCH]
-            texts = [
-                self.tok.apply_chat_template(
-                    [{"role": "system", "content": systems[i]}, {"role": "user", "content": users[i]}],
-                    tokenize=False, add_generation_prompt=True)
-                for i in idx
-            ]
-            gen_texts = self._generate(texts, max_new_tokens)
-            for j, i in enumerate(idx):
-                o = gen_texts[j]
+
+        def one(i):
+            check_budget()
+            for attempt in range(6):
+                try:
+                    r = requests.post(
+                        "https://api.deepseek.com/chat/completions",
+                        headers={"Authorization": "Bearer " + os.environ["DEEPSEEK_API_KEY"]},
+                        json={"model": self.name, "temperature": 0.0, "max_tokens": max_new_tokens,
+                              "messages": [{"role": "system", "content": systems[i]},
+                                           {"role": "user", "content": users[i]}]},
+                        timeout=120)
+                    j = r.json()
+                    o = j["choices"][0]["message"]["content"].strip()
+                    with LOCK:
+                        STATS["task_gen"] += 1
+                        STATS["task_in"] = STATS.get("task_in", 0) + j["usage"]["prompt_tokens"]
+                        STATS["task_out"] = STATS.get("task_out", 0) + j["usage"]["completion_tokens"]
+                    return o
+                except Exception as e:  # noqa: BLE001
+                    print("task retry", attempt, e, file=sys.stderr)
+                    time.sleep(3 * (attempt + 1))
+            return ""
+
+        with ThreadPoolExecutor(8) as ex:
+            for i, o in zip(todo, ex.map(one, todo)):
                 outs[i] = o
                 cput(keys[i], o)
-                STATS["task_gen"] += 1
         return outs
 
 
@@ -133,6 +105,7 @@ def make_reflection_lm(run_seed):
         v = cget(k)
         if v is not None:
             return v
+        check_budget()
         for attempt in range(6):
             try:
                 r = requests.post("https://api.deepseek.com/chat/completions",
@@ -210,12 +183,14 @@ def main():
     ap.add_argument("--seeds", default="0,1,2,3,4")
     ap.add_argument("--budget", type=int, default=400)
     ap.add_argument("--workers", type=int, default=5)
+    ap.add_argument("--max-cost", type=float, default=1.5)
     a = ap.parse_args()
+    MAX_COST[0] = a.max_cost
     import logging
     logging.disable(logging.WARNING)
     run_dir = os.path.join(HERE, "results", a.tag)
     os.makedirs(run_dir, exist_ok=True)
-    lm = LocalLM()
+    lm = ApiLM()
     results = []
     t0 = time.time()
     from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -236,14 +211,13 @@ def main():
             results.append(r)
             json.dump(r, open(os.path.join(run_dir, f"{task}_{s}.json"), "w"), indent=1)
             print(f"[{a.tag}] {task} seed={s} test={r['test']:.3f} val={r['val']:.3f} cands={r['n_cand']} "
-                  f"seed_test={r['seed_test']:.3f} t={time.time()-t0:.0f}s "
-                  f"vram_peak={torch.cuda.max_memory_allocated() / 2**30:.2f}GB", flush=True)
+                  f"seed_test={r['seed_test']:.3f} t={time.time()-t0:.0f}s", flush=True)
     by_task = {}
     for r in results:
         by_task.setdefault(r["task"], []).append(r["test"])
     summary = {t: sum(v) / len(v) for t, v in by_task.items()}
     summary["mean"] = sum(summary.values()) / len(by_task)
-    cost = STATS["refl_in"] * 0.28e-6 + STATS["refl_out"] * 0.42e-6
+    cost = spent()
     print(f"[{a.tag}] SUMMARY {json.dumps({k: round(v, 4) for k, v in summary.items()})} stats={STATS} "
           f"cost~${cost:.3f}", flush=True)
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
