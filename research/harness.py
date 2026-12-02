@@ -1,0 +1,192 @@
+"""Benchmark harness: run GEPA on hidden-rule tasks, report held-out test score of the returned best candidate.
+
+Usage: python research/harness.py --tag baseline [--tasks triage,ledger] [--seeds 0,1,2,3,4] [--budget 300]
+Task LM: local Qwen2.5-1.5B-Instruct (greedy, disk-cached). Reflection LM: DeepSeek deepseek-chat (disk-cached).
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import sqlite3
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import requests
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+import gepa
+from gepa.core.adapter import EvaluationBatch
+from tasks import TASKS, make_splits
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = sqlite3.connect(os.path.join(HERE, "cache.sqlite"), check_same_thread=False)
+CACHE.execute("create table if not exists c (k text primary key, v text)")
+LOCK = threading.Lock()
+GPU_LOCK = threading.Lock()
+STATS = {"refl_calls": 0, "refl_in": 0, "refl_out": 0, "task_gen": 0}
+
+
+def cget(k):
+    with LOCK:
+        r = CACHE.execute("select v from c where k=?", (k,)).fetchone()
+    return r[0] if r else None
+
+
+def cput(k, v):
+    with LOCK:
+        CACHE.execute("insert or replace into c values (?,?)", (k, v))
+        CACHE.commit()
+
+
+def h(*parts):
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
+
+
+class LocalLM:
+    def __init__(self, name="Qwen/Qwen2.5-1.5B-Instruct"):
+        self.name = name
+        self.tok = AutoTokenizer.from_pretrained(name, padding_side="left")
+        self.model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16).cuda().eval()
+
+    def __call__(self, systems, users, max_new_tokens=64):
+        with GPU_LOCK:
+            return self._call(systems, users, max_new_tokens)
+
+    def _call(self, systems, users, max_new_tokens):
+        keys = [h("task", self.name, s, u) for s, u in zip(systems, users)]
+        outs = [cget(k) for k in keys]
+        todo = [i for i, o in enumerate(outs) if o is None]
+        for start in range(0, len(todo), 32):
+            idx = todo[start : start + 32]
+            texts = [
+                self.tok.apply_chat_template(
+                    [{"role": "system", "content": systems[i]}, {"role": "user", "content": users[i]}],
+                    tokenize=False, add_generation_prompt=True)
+                for i in idx
+            ]
+            enc = self.tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=3072).to("cuda")
+            with torch.no_grad():
+                gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                                          pad_token_id=self.tok.eos_token_id)
+            for j, i in enumerate(idx):
+                o = self.tok.decode(gen[j, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+                outs[i] = o
+                cput(keys[i], o)
+                STATS["task_gen"] += 1
+        return outs
+
+
+def make_reflection_lm(run_seed):
+    def lm(prompt):
+        if not isinstance(prompt, str):
+            prompt = json.dumps(prompt)
+        k = h("refl", str(run_seed), prompt)
+        v = cget(k)
+        if v is not None:
+            return v
+        for attempt in range(6):
+            try:
+                r = requests.post("https://api.deepseek.com/chat/completions",
+                                  headers={"Authorization": "Bearer " + os.environ["DEEPSEEK_API_KEY"]},
+                                  json={"model": "deepseek-chat", "messages": [{"role": "user", "content": prompt}],
+                                        "temperature": 1.0, "max_tokens": 4000}, timeout=180)
+                j = r.json()
+                v = j["choices"][0]["message"]["content"]
+                STATS["refl_calls"] += 1
+                STATS["refl_in"] += j["usage"]["prompt_tokens"]
+                STATS["refl_out"] += j["usage"]["completion_tokens"]
+                break
+            except Exception as e:  # noqa: BLE001
+                print("reflection retry", attempt, e, file=sys.stderr)
+                time.sleep(5 * (attempt + 1))
+        else:
+            raise RuntimeError("reflection failed")
+        cput(k, v)
+        return v
+    return lm
+
+
+class TaskAdapter:
+    propose_new_texts = None
+
+    def __init__(self, lm, task):
+        self.lm, self.task = lm, task
+        self.score_fn = TASKS[task]["score"]
+
+    def evaluate(self, batch, candidate, capture_traces=False):
+        instr = candidate["instructions"]
+        outs = self.lm([instr] * len(batch), [d["input"] for d in batch])
+        scores, trajs = [], []
+        for d, o in zip(batch, outs):
+            s, fb = self.score_fn(o, d["answer"])
+            scores.append(s)
+            trajs.append({"input": d["input"], "output": o, "feedback": fb})
+        return EvaluationBatch(outputs=outs, scores=scores, trajectories=trajs if capture_traces else None)
+
+    def make_reflective_dataset(self, candidate, eval_batch, components_to_update):
+        recs = [{"Inputs": t["input"], "Generated Outputs": t["output"], "Feedback": t["feedback"]}
+                for t in eval_batch.trajectories]
+        return {c: recs for c in components_to_update}
+
+
+def run_one(lm, task, seed, budget):
+    train, val, test = make_splits(task)
+    adapter = TaskAdapter(lm, task)
+    res = gepa.optimize(
+        seed_candidate={"instructions": TASKS[task]["seed"]},
+        trainset=train, valset=val, adapter=adapter,
+        reflection_lm=make_reflection_lm(seed),
+        max_metric_calls=budget, seed=seed, display_progress_bar=False,
+        raise_on_exception=False,
+    )
+    best = res.best_candidate
+    test_scores = adapter.evaluate(test, best).scores
+    seed_test = adapter.evaluate(test, {"instructions": TASKS[task]["seed"]}).scores
+    return {
+        "task": task, "seed": seed, "test": sum(test_scores) / len(test_scores),
+        "seed_test": sum(seed_test) / len(seed_test), "val": res.val_aggregate_scores[res.best_idx],
+        "n_cand": len(res.candidates), "best_prompt": best["instructions"],
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", required=True)
+    ap.add_argument("--tasks", default="triage,ledger")
+    ap.add_argument("--seeds", default="0,1,2,3,4")
+    ap.add_argument("--budget", type=int, default=400)
+    a = ap.parse_args()
+    import logging
+    logging.disable(logging.WARNING)
+    lm = LocalLM()
+    results = []
+    t0 = time.time()
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = [(task, int(s)) for task in a.tasks.split(",") for s in a.seeds.split(",")]
+    with ThreadPoolExecutor(len(jobs)) as ex:
+        futs = [ex.submit(run_one, lm, task, s, a.budget) for task, s in jobs]
+        for (task, s), fu in zip(jobs, futs):
+            r = fu.result()
+            results.append(r)
+            print(f"[{a.tag}] {task} seed={s} test={r['test']:.3f} val={r['val']:.3f} cands={r['n_cand']} "
+                  f"seed_test={r['seed_test']:.3f} t={time.time()-t0:.0f}s", flush=True)
+    by_task = {}
+    for r in results:
+        by_task.setdefault(r["task"], []).append(r["test"])
+    summary = {t: sum(v) / len(v) for t, v in by_task.items()}
+    summary["mean"] = sum(summary.values()) / len(by_task)
+    cost = STATS["refl_in"] * 0.28e-6 + STATS["refl_out"] * 0.42e-6
+    print(f"[{a.tag}] SUMMARY {json.dumps({k: round(v, 4) for k, v in summary.items()})} stats={STATS} "
+          f"cost~${cost:.3f}", flush=True)
+    os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
+    with open(os.path.join(HERE, "results", f"{a.tag}.json"), "w") as f:
+        json.dump({"summary": summary, "runs": results, "stats": STATS, "args": vars(a)}, f, indent=1)
+
+
+if __name__ == "__main__":
+    main()
