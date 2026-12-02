@@ -200,11 +200,11 @@ def test_batch_sampler_configuration(mock_proposer, mock_run, common_mocks, base
     mock_run_return, _ = common_mocks
     mock_run.return_value = mock_run_return
 
-    # Test 1: Default behavior (defaults to minibatch_size=6)
+    # Test 1: Default behavior (defaults to minibatch_size=10)
     optimize(**base_optimize_kwargs)
     sampler = mock_proposer.call_args.kwargs["batch_sampler"]
     assert isinstance(sampler, EpochShuffledBatchSampler)
-    assert sampler.minibatch_size == 6
+    assert sampler.minibatch_size == 10
 
     # Test 2: Using reflection_minibatch_size parameter
     mock_proposer.reset_mock()
