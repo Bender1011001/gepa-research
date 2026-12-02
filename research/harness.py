@@ -111,6 +111,11 @@ def make_reflection_lm(run_seed):
     return lm
 
 
+class NullLogger:
+    def log(self, *a, **k):
+        pass
+
+
 class TaskAdapter:
     propose_new_texts = None
 
@@ -142,7 +147,7 @@ def run_one(lm, task, seed, budget):
         trainset=train, valset=val, adapter=adapter,
         reflection_lm=make_reflection_lm(seed),
         max_metric_calls=budget, seed=seed, display_progress_bar=False,
-        raise_on_exception=False,
+        raise_on_exception=False, logger=NullLogger(),
     )
     best = res.best_candidate
     test_scores = adapter.evaluate(test, best).scores
