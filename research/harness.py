@@ -48,33 +48,77 @@ def h(*parts):
 
 
 class LocalLM:
+    # GPU is shared with another agent: keep our footprint small, fixed and checked.
+    CAP_GB = 3.6  # hard allocator cap for this process (weights ~3.1 GB fp16 + small KV cache)
+    MARGIN_GB = 1.0  # free VRAM that must remain for others when we start
+    MIN_FREE_GB = 0.4  # pause generation if the card's free VRAM drops below this
+    BATCH = 8
+    MAX_LEN = 1536
+
     def __init__(self, name="Qwen/Qwen2.5-1.5B-Instruct"):
         self.name = name
+        free, total = (x / 2**30 for x in torch.cuda.mem_get_info())
+        need = self.CAP_GB + self.MARGIN_GB
+        if free < need:
+            raise SystemExit(f"Refusing to start: {free:.1f} GB VRAM free, need {need:.1f} GB (cap + margin).")
+        torch.cuda.set_per_process_memory_fraction(self.CAP_GB / total)
         self.tok = AutoTokenizer.from_pretrained(name, padding_side="left")
         self.model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16).cuda().eval()
+        print(f"LocalLM loaded; allocator cap {self.CAP_GB} GB of {total:.1f} GB; "
+              f"allocated {torch.cuda.memory_allocated() / 2**30:.2f} GB", flush=True)
 
     def __call__(self, systems, users, max_new_tokens=64):
         with GPU_LOCK:
             return self._call(systems, users, max_new_tokens)
 
+    def _wait_for_headroom(self):
+        for _ in range(120):  # up to ~10 min
+            free = torch.cuda.mem_get_info()[0] / 2**30
+            if free >= self.MIN_FREE_GB:
+                return
+            print(f"VRAM low ({free:.2f} GB free); pausing generation", flush=True)
+            torch.cuda.empty_cache()
+            time.sleep(5)
+        raise RuntimeError("VRAM stayed exhausted for 10 minutes; aborting")
+
+    def _generate(self, texts, max_new_tokens):
+        bs = len(texts)
+        while True:
+            try:
+                res = []
+                for s in range(0, len(texts), bs):
+                    self._wait_for_headroom()
+                    enc = self.tok(texts[s : s + bs], return_tensors="pt", padding=True, truncation=True,
+                                   max_length=self.MAX_LEN).to("cuda")
+                    with torch.no_grad():
+                        gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                                                  pad_token_id=self.tok.eos_token_id)
+                    n = enc["input_ids"].shape[1]
+                    res += [self.tok.decode(g[n:], skip_special_tokens=True).strip() for g in gen]
+                    del enc, gen
+                return res
+            except torch.cuda.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                if bs == 1:
+                    time.sleep(10)
+                bs = max(1, bs // 2)
+                print(f"OOM inside cap; retrying with batch {bs}", flush=True)
+
     def _call(self, systems, users, max_new_tokens):
         keys = [h("task", self.name, s, u) for s, u in zip(systems, users)]
         outs = [cget(k) for k in keys]
         todo = [i for i, o in enumerate(outs) if o is None]
-        for start in range(0, len(todo), 32):
-            idx = todo[start : start + 32]
+        for start in range(0, len(todo), self.BATCH):
+            idx = todo[start : start + self.BATCH]
             texts = [
                 self.tok.apply_chat_template(
                     [{"role": "system", "content": systems[i]}, {"role": "user", "content": users[i]}],
                     tokenize=False, add_generation_prompt=True)
                 for i in idx
             ]
-            enc = self.tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=3072).to("cuda")
-            with torch.no_grad():
-                gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
-                                          pad_token_id=self.tok.eos_token_id)
+            gen_texts = self._generate(texts, max_new_tokens)
             for j, i in enumerate(idx):
-                o = self.tok.decode(gen[j, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+                o = gen_texts[j]
                 outs[i] = o
                 cput(keys[i], o)
                 STATS["task_gen"] += 1
@@ -165,21 +209,35 @@ def main():
     ap.add_argument("--tasks", default="triage,ledger")
     ap.add_argument("--seeds", default="0,1,2,3,4")
     ap.add_argument("--budget", type=int, default=400)
+    ap.add_argument("--workers", type=int, default=5)
     a = ap.parse_args()
     import logging
     logging.disable(logging.WARNING)
+    run_dir = os.path.join(HERE, "results", a.tag)
+    os.makedirs(run_dir, exist_ok=True)
     lm = LocalLM()
     results = []
     t0 = time.time()
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     jobs = [(task, int(s)) for task in a.tasks.split(",") for s in a.seeds.split(",")]
-    with ThreadPoolExecutor(len(jobs)) as ex:
-        futs = [ex.submit(run_one, lm, task, s, a.budget) for task, s in jobs]
-        for (task, s), fu in zip(jobs, futs):
+    todo = []
+    for task, s in jobs:
+        p = os.path.join(run_dir, f"{task}_{s}.json")
+        if os.path.exists(p):
+            results.append(json.load(open(p)))
+        else:
+            todo.append((task, s))
+    print(f"[{a.tag}] {len(results)} runs already done, {len(todo)} to run", flush=True)
+    with ThreadPoolExecutor(max(1, min(len(todo), a.workers))) as ex:
+        futs = {ex.submit(run_one, lm, task, s, a.budget): (task, s) for task, s in todo}
+        for fu in as_completed(futs):
+            task, s = futs[fu]
             r = fu.result()
             results.append(r)
+            json.dump(r, open(os.path.join(run_dir, f"{task}_{s}.json"), "w"), indent=1)
             print(f"[{a.tag}] {task} seed={s} test={r['test']:.3f} val={r['val']:.3f} cands={r['n_cand']} "
-                  f"seed_test={r['seed_test']:.3f} t={time.time()-t0:.0f}s", flush=True)
+                  f"seed_test={r['seed_test']:.3f} t={time.time()-t0:.0f}s "
+                  f"vram_peak={torch.cuda.max_memory_allocated() / 2**30:.2f}GB", flush=True)
     by_task = {}
     for r in results:
         by_task.setdefault(r["task"], []).append(r["test"])
