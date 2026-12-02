@@ -173,6 +173,8 @@ def run_one(lm, task, seed, budget):
         "task": task, "seed": seed, "test": sum(test_scores) / len(test_scores),
         "seed_test": sum(seed_test) / len(seed_test), "val": res.val_aggregate_scores[res.best_idx],
         "n_cand": len(res.candidates), "best_prompt": best["instructions"],
+        "val_scores": list(res.val_aggregate_scores), "parents": [list(p) for p in res.parents],
+        "total_evals": getattr(res, "total_metric_calls", None),
     }
 
 

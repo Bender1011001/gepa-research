@@ -11,7 +11,14 @@ current best. **Keep** if mean held-out test score improves by more than the noi
   (Local GPU is not used: the machine hard-resets under GPU load.)
 - Metric: held-out test score of GEPA's returned best candidate; mean over 2 tasks x 5 seeds, fixed metric-call budget.
 
+Decision rule (fixed before any experiment): KEEP iff mean delta >= +0.015 and paired t >= 1.5 over the 10 matched
+(task, seed) runs (`research/compare.py`). Budget 300 metric calls per run. Baseline cost ~$0.35 per 10-run experiment.
+
 ## Results
 
 | # | Change | Mean test | triage | ledger | Decision |
 |---|--------|-----------|--------|--------|----------|
+| 0 | Baseline (upstream ce5b0d6) | 0.8667 | 0.8142 | 0.9192 | — |
+| 1 | E1: reflection prompt asks to preserve/extend prior rules, state general rules + conflicts | 0.8681 | 0.8258 | 0.9104 | REVERT (+0.0015, t=0.04) |
+| 2 | E2: staged validation (screen child on 25% of valset vs parent before full eval) | 0.8729 | 0.8258 | 0.9200 | REVERT (+0.0062, t=0.53; screen rarely fired: minibatch-accepted children are mostly true improvements) |
+| 3 | E3: default reflection minibatch 3 -> 6 | **0.8983** | 0.8700 | 0.9267 | **KEEP** (+0.0317, t=1.96, 6/10 wins) |

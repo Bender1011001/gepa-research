@@ -117,6 +117,7 @@ def test_incremental_eval_policy_handles_dynamic_valset(tmp_path):
     adapter = DummyAdapter(val_loader=val_loader, expand_after=2)
 
     result = gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate={"system_prompt": "weight=0"},
         trainset=trainset,
         valset=val_loader,

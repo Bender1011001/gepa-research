@@ -309,6 +309,7 @@ def test_rag_end_to_end_optimization(sample_ai_ml_dataset, mock_chromadb_store):
 
     # 2. Execution: Run the core RAG optimization logic
     gepa_result = gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate=seed_candidate,
         trainset=trainset,
         valset=valset,
@@ -404,6 +405,7 @@ def test_rag_end_to_end_optimization(sample_ai_ml_dataset, mock_chromadb_store):
     # Run a second optimization with identical setup
     adapter2 = RAGTestAdapter(vector_store=mock_chromadb_store, rag_config=rag_config)
     gepa_result2 = gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate=seed_candidate,
         trainset=trainset,
         valset=valset,
@@ -499,6 +501,7 @@ def test_rag_dynamic_valset_round_robin_sample(sample_ai_ml_dataset, mock_chroma
     )
 
     result_stage_one = gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate={"answer_generation": SEED_PROMPT},
         trainset=trainset,
         valset=val_loader,
@@ -525,6 +528,7 @@ def test_rag_dynamic_valset_round_robin_sample(sample_ai_ml_dataset, mock_chroma
     )
 
     result_stage_two = gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate=result_stage_one.best_candidate,
         trainset=trainset,
         valset=val_loader,

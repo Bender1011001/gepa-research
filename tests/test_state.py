@@ -646,6 +646,7 @@ def test_dynamic_validation(run_dir, rng):
 
     init_validation_policy = InitValidationPolicy()
     gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate=seed_candidate,
         trainset=trainset,
         valset=valset_initial,
@@ -685,6 +686,7 @@ def test_dynamic_validation(run_dir, rng):
     best_stage1_candidate_idx = init_validation_policy.get_best_program(state_phase_one)
     best_stage1_candidate = state_phase_one.program_candidates[best_stage1_candidate_idx]
     gepa.optimize(
+        reflection_minibatch_size=3,
         seed_candidate=best_stage1_candidate,
         trainset=trainset,
         valset=extended_valset,
