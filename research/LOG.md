@@ -23,3 +23,12 @@ Decision rule (fixed before any experiment): KEEP iff mean delta >= +0.015 and p
 | 2 | E2: staged validation (screen child on 25% of valset vs parent before full eval) | 0.8729 | 0.8258 | 0.9200 | REVERT (+0.0062, t=0.53; screen rarely fired: minibatch-accepted children are mostly true improvements) |
 | 3 | E3: default reflection minibatch 3 -> 6 | **0.8983** | 0.8700 | 0.9267 | **KEEP** (+0.0317, t=1.96, 6/10 wins) |
 | 4 | E4: default reflection minibatch 6 -> 10 | **0.9148** | 0.9000 | 0.9296 | **KEEP** (+0.0165 vs E3, t=2.06, 6/10 wins) |
+| 5 | E5: inner refinement chain (2 extra reflect+test rounds on fresh minibatches before full val) | 0.9123 | 0.8942 | 0.9304 | REVERT (-0.0025 vs E4, t=-0.33) |
+| 6 | E6: default reflection minibatch 10 -> 16 | 0.9192 | 0.9108 | 0.9275 | REVERT (+0.0044 vs E4, t=0.34; gains plateau at 10) |
+| 7 | E7: contrastive reflection prompt (conditions per rule, check against already-correct examples) | 0.8956 | 0.8658 | 0.9254 | REVERT (-0.0192 vs E4, t=-1.81) |
+| 8 | E8: failure-focused minibatches (swap up to 1/3 recently-solved for recently-failed train examples) | 0.9071 | 0.8967 | 0.9175 | REVERT (-0.0077 vs E4, t=-1.18) |
+
+## Held-out confirmation (task never used for keep/revert decisions)
+
+`shipping` quotes (hidden zone map, per-kg rates, express/fragile/member rules), 8 seeds, budget 300.
+Upstream defaults (minibatch 3) **0.4526** -> current best (minibatch 10) **0.5344**: delta **+0.082**, paired t = 3.19, 7/8 wins.

@@ -156,7 +156,7 @@ class TaskAdapter:
         return {c: recs for c in components_to_update}
 
 
-def run_one(lm, task, seed, budget):
+def run_one(lm, task, seed, budget, minibatch=None):
     train, val, test = make_splits(task)
     adapter = TaskAdapter(lm, task)
     res = gepa.optimize(
@@ -165,6 +165,7 @@ def run_one(lm, task, seed, budget):
         reflection_lm=make_reflection_lm(seed),
         max_metric_calls=budget, seed=seed, display_progress_bar=False,
         raise_on_exception=False, logger=NullLogger(),
+        reflection_minibatch_size=minibatch,
     )
     best = res.best_candidate
     test_scores = adapter.evaluate(test, best).scores
@@ -186,6 +187,7 @@ def main():
     ap.add_argument("--budget", type=int, default=400)
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--max-cost", type=float, default=1.5)
+    ap.add_argument("--minibatch", type=int, default=None, help="override reflection minibatch size (3 = upstream)")
     a = ap.parse_args()
     MAX_COST[0] = a.max_cost
     import logging
@@ -206,7 +208,7 @@ def main():
             todo.append((task, s))
     print(f"[{a.tag}] {len(results)} runs already done, {len(todo)} to run", flush=True)
     with ThreadPoolExecutor(max(1, min(len(todo), a.workers))) as ex:
-        futs = {ex.submit(run_one, lm, task, s, a.budget): (task, s) for task, s in todo}
+        futs = {ex.submit(run_one, lm, task, s, a.budget, a.minibatch): (task, s) for task, s in todo}
         for fu in as_completed(futs):
             task, s = futs[fu]
             r = fu.result()

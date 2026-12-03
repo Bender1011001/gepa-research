@@ -155,7 +155,63 @@ def score_ledger(output: str, answer: str):
     return s, "Incorrect fields: " + "; ".join(wrong) + f". Expected full line: {answer}"
 
 
+# ---------------------------------------------------------------- Task C (held out): shipping quotes
+ZONES = {"A": ["Canada", "Mexico"], "B": ["Germany", "France", "Spain", "UK"], "C": ["Japan", "Australia", "Brazil"]}
+ZONE_RATE = {"DOMESTIC": (5.0, 1.0), "A": (12.0, 2.5), "B": (20.0, 4.0), "C": (28.0, 6.0)}  # base, per kg
+US_CITIES = ["Ohio", "Texas", "Oregon", "Florida"]
+
+
+def gen_shipping(n, rng):
+    """Hidden rules: zone by destination country (US states are DOMESTIC); cost = base + per_kg * ceil(weight);
+    express doubles the per-kg part only; fragile adds 7.50; members get free DOMESTIC shipping when the order value
+    is >= 100; output 'ZONE | COST' with COST to 2 decimals."""
+    import math
+    out = []
+    dests = [(z, c) for z, cs in ZONES.items() for c in cs] + [("DOMESTIC", s) for s in US_CITIES] * 2
+    for _ in range(n):
+        zone, dest = rng.choice(dests)
+        w = round(rng.uniform(0.2, 9.8), 1)
+        express = rng.random() < 0.35
+        fragile = rng.random() < 0.3
+        member = rng.random() < 0.35
+        value = rng.choice([25, 60, 95, 100, 140, 250, 480])
+        base, per = ZONE_RATE[zone]
+        cost = base + per * math.ceil(w) * (2 if express else 1) + (7.5 if fragile else 0)
+        if member and zone == "DOMESTIC" and value >= 100:
+            cost = 0.0
+        parts = [f"{w} kg parcel to {dest}", f"order value ${value}"]
+        if express:
+            parts.append(rng.choice(["express", "rush delivery", "next-day if possible"]))
+        if fragile:
+            parts.append(rng.choice(["contains glass", "fragile", "handle with care: ceramics"]))
+        if member:
+            parts.append(rng.choice(["customer is a Plus member", "Plus membership active"]))
+        rng.shuffle(parts)
+        out.append({"input": "; ".join(parts) + ".", "answer": f"{zone} | {cost:.2f}"})
+    return out
+
+
+def score_shipping(output: str, answer: str):
+    exp_zone, exp_cost = [x.strip() for x in answer.split("|")]
+    line = next((ln for ln in output.strip().splitlines() if "|" in ln), output.strip())
+    got = [x.strip().strip("`$") for x in line.split("|")]
+    if len(got) < 2:
+        return 0.0, f"Output must be 'ZONE | COST'. Expected: {answer}"
+    ok_z, ok_c = got[0].upper() == exp_zone, got[1] == exp_cost
+    s = 0.5 * ok_z + 0.5 * ok_c
+    if s == 1:
+        return s, "Correct."
+    wrong = []
+    if not ok_z:
+        wrong.append(f"zone should be {exp_zone}, not {got[0]}")
+    if not ok_c:
+        wrong.append(f"cost should be {exp_cost}, not {got[1]}")
+    return s, "Incorrect: " + "; ".join(wrong) + f". Expected: {answer}"
+
+
 TASKS = {
+    "shipping": dict(gen=gen_shipping, score=score_shipping,
+                     seed="Quote the shipping for this parcel."),
     "triage": dict(gen=gen_triage, score=score_triage,
                    seed="Read the customer support message and categorize it."),
     "ledger": dict(gen=gen_ledger, score=score_ledger,
