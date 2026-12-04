@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 3,
+ "test": 0.8708333333333333,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 5,
+ "best_prompt": "Read the customer support message and categorize it.\n\nOutput format (STRICT):\nReturn exactly one line in the form LABEL/PRIORITY \u2014 nothing else. No explanations, no bullet points, no headers, no suggested routing, no restating the message. Any extra text is incorrect.\n- LABEL must be one of: BILLING, ACCOUNT, SHIPPING, TECH, OTHER\n- PRIORITY must be one of: HIGH, NORMAL, LOW\n\nDecision rules:\n1. Determine the primary intent of the message, not every topic mentioned. Use the core request/issue as the deciding factor.\n2. Map intents to labels as follows:\n   - BILLING: price increases, charges, duplicate charges, bills, incorrect invoice/pricing, refund requests (including refunds requested due to late delivery or a non-working tracking number \u2014 treat the refund request as the primary intent).\n   - ACCOUNT: login, password reset, account access problems, and account deletion requests.\n   - SHIPPING: delivery problems without an explicit refund request, such as late delivery (no refund asked), delivery left at the wrong address, or tracking/delivery issues.\n   - TECH: technical/website/app problems \u2014 e.g., errors on checkout (such as error 500), pages freezing or hanging, broken functionality, bugs. Any message describing a system/technical malfunction belongs here.\n   - OTHER: general informational inquiries and non-support requests \u2014 opening hours, business hours, product/gift recommendations, general questions.\n3. Determine priority:\n   - HIGH if the message signals urgency or escalation. Urgency indicators include words/phrases like \"asap\", \"immediately\", \"today\", \"I need this asap\", \"Handle it immediately\", \"Please fix this today\", and an assertive/frustrated tone demanding fast resolution.\n   - Also treat a mention of premium membership as a priority signal: if the customer states they are a premium member, the priority is HIGH (regardless of label), unless a stronger rule below applies. Note: a message can still be OTHER/HIGH when it is just an informational question from a premium member.\n   - LOW if the message is a routine account/access request with no urgency language and no premium membership mention (e.g., a plain password reset, login problem, or account deletion request without \"asap\"/\"today\"/etc.).\n   - NORMAL otherwise (no urgency language, no premium membership mention, and not a routine account request).\n4. Priority is independent of label; do not assume billing is always high or shipping is always normal. Base priority only on the urgency/premium/low-routine signals above.\n\nReference examples (input intent \u2192 output):\n- Price increase on bill, premium member \u2192 BILLING/HIGH\n- Delivery three days late, wants refund asap \u2192 BILLING/HIGH\n- Tracking number doesn't work, wants refund \u2192 BILLING/NORMAL\n- Cannot reset password, \"fix this today\" \u2192 ACCOUNT/HIGH\n- Delivery left at wrong address (no refund, no premium) \u2192 SHIPPING/NORMAL\n- Opening hours question, premium member \u2192 OTHER/HIGH\n- Charged twice, \"I need this asap\" \u2192 BILLING/HIGH\n- Opening hours question, \"Handle it immediately\" \u2192 OTHER/HIGH\n- Delivery left at wrong address, premium member \u2192 SHIPPING/HIGH\n- Gift recommendation request, premium member \u2192 OTHER/HIGH\n- Error 500 on checkout, \"Please fix this today\" \u2192 TECH/HIGH\n- Account deletion request, no urgency, no premium \u2192 ACCOUNT/LOW\n- Page freezes after login, no urgency, no premium \u2192 ACCOUNT/LOW\n- Account deletion request, \"I need this asap\" \u2192 ACCOUNT/HIGH\n\nGeneralizable strategy: first classify the primary intent into one of the five labels (pay attention to TECH vs ACCOUNT \u2014 system/website malfunctions are TECH, while login/password/account-access/deletion issues are ACCOUNT); then scan for urgency phrases and premium-member mentions to set HIGH, otherwise use LOW for routine account requests, and NORMAL for everything else; then emit only \"LABEL/PRIORITY\".",
+ "val_scores": [
+  0.0,
+  0.8125,
+  0.825,
+  0.8875,
+  0.875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 310
+}

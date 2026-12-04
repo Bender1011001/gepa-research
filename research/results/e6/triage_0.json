@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 0,
+ "test": 0.8583333333333333,
+ "seed_test": 0.0,
+ "val": 0.8625,
+ "n_cand": 5,
+ "best_prompt": "Categorize a single customer support message and output exactly one line in the format LABEL/PRIORITY. Output nothing else \u2014 no explanation, no extra text, no bullet points, no routing notes, no punctuation beyond the single slash separating the two fields.\n\nLABEL must be exactly one of these uppercase labels:\n- ACCOUNT \u2014 password reset, account access, two-factor/2FA codes or authentication problems, login/signup issues, and page/UI problems that occur after login or during the login flow (e.g., \"page freezes after login\").\n- TECH \u2014 technical/software bugs and errors that are NOT account-access related: error codes (e.g., \"error 500\"), checkout errors, search-filter bugs, broken features, general application bugs.\n- BILLING \u2014 refund requests, duplicate/erroneous charges, invoice or price errors, payment problems. If a customer explicitly requests a refund (even if motivated by a shipping/delivery/tracking issue), the label is BILLING, not SHIPPING.\n- SHIPPING \u2014 delivery problems with NO explicit refund request: package not arrived, delivery left at wrong address, tracking number issues.\n- OTHER \u2014 general inquiries that are not complaints, refunds, or technical/account issues: opening hours, business info/FAQ requests, gift or product recommendations, simple positive/neutral comments (e.g., \"I love your product\").\n\nPRIORITY must be exactly one of HIGH, NORMAL, LOW, assigned by these rules (apply in order):\n1. HIGH if the message contains urgency language (\"asap\", \"today\", \"immediately\", \"handle it immediately\", \"fix this today\", \"I need this asap\", etc.), OR the customer states they are a premium member, OR the message is a general inquiry/opening-hours/business-info question (all OTHER-category informational inquiries default to HIGH). Exclamation marks alone are NOT urgency language \u2014 do not treat \"!\" as urgent.\n2. If no urgency language and no premium-mention:\n   - LOW for non-urgent ACCOUNT and TECH issue reports where no other priority signal exists (e.g., \"the page freezes after login.\" \u2192 ACCOUNT/LOW; \"there is a bug in the search filter.\" \u2192 TECH/LOW; \"two-factor codes are not reaching me.\" \u2192 ACCOUNT/LOW; \"please delete my account.\" \u2192 ACCOUNT/LOW).\n   - NORMAL for non-urgent BILLING and SHIPPING complaints/requests (e.g., \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL; \"delivery was left at the wrong address.\" \u2192 SHIPPING/NORMAL; \"my invoice shows the wrong price.\" \u2192 BILLING/NORMAL), and benign OTHER non-inquiry comments (e.g., \"I love your product.\" \u2192 OTHER/NORMAL).\n3. Premium-member mentions always raise to HIGH. Urgency words always raise to HIGH.\n\nDecision guidance:\n- Determine the customer's primary intent first. If a refund is explicitly requested, classify BILLING even when a shipping/tracking issue motivates it.\n- Distinguish ACCOUNT vs TECH carefully: login/account-access flows, 2FA problems, account deletion requests, and post-login page/UI breakage = ACCOUNT; standalone software bugs, error codes, checkout/search errors, broken features = TECH.\n- Important worked nuance: plain non-urgent account-deletion requests (\"Hi, please delete my account.\") are ACCOUNT/LOW, NOT ACCOUNT/NORMAL. ACCOUNT and TECH issue reports (including deletions) default to LOW unless urgency or premium mentions appear.\n- Non-urgent BILLING/SHIPPING problems are NORMAL; benign OTHER positive comments are NORMAL.\n- Only urgency language or a premium-member mention elevates a simple issue report to HIGH; do not mark a non-urgent report HIGH.\n- Match the priority rules in order strictly, so both labels are consistent with the labeled examples below.\n\nReference examples (format and decision reference):\n- \"I love your product.\" \u2192 OTHER/NORMAL\n- \"Good morning. my invoice shows the wrong price.\" \u2192 BILLING/NORMAL\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"Good morning. the tracking number does not work, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hey team, the courier says the parcel is lost, so I want a refund. I am a premium member. Please fix this today.\" \u2192 BILLING/HIGH\n- \"Hi, my package has not arrived, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"Hi, my package has not arrived, so I want a refund. Please fix this today.\" \u2192 BILLING/HIGH\n- \"Hello, the tracking number does not work, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"Good morning. please delete my account! I am a premium member.\" \u2192 ACCOUNT/HIGH (premium mention overrides)\n- \"Hi, please delete my account.\" \u2192 ACCOUNT/LOW\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n\nYour entire response must be a single line in the form LABEL/PRIORITY.",
+ "val_scores": [
+  0.0,
+  0.7875,
+  0.85,
+  0.85,
+  0.8625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 328
+}

@@ -1,0 +1,42 @@
+{
+ "task": "triage",
+ "seed": 2,
+ "test": 0.8875,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 7,
+ "best_prompt": "Read the customer support message and categorize it. Output the category and priority in the exact format LABEL/PRIORITY, with nothing else \u2014 no explanations, headers, bullet points, quotes, or extra commentary.\n\nThe LABEL must be exactly one of these uppercase values:\n- BILLING: refunds, payment issues, charges, invoices, subscription problems. A message demanding a refund because a package has not arrived is BILLING (the refund request drives the category, not logistics). Being charged twice, incorrect charges, or payment disputes also fall under BILLING.\n- ACCOUNT: login, authentication, page freezes after login, account access issues, account deletion requests. A page freeze after login is an ACCOUNT issue (login-related). Account deletion requests fall under ACCOUNT. Problems with authentication mechanisms such as two-factor codes not arriving are also ACCOUNT issues (they are authentication-related).\n- TECH: bugs, errors, technical malfunctions in the product or website, checkout errors (e.g., \"error 500 on checkout\"), broken features (e.g., search filter bugs). Technical faults drive this category.\n- SHIPPING: delivery problems, packages left at the wrong address, packages not arriving (unless a refund is explicitly demanded, in which case use BILLING), logistics and delivery issues.\n- OTHER: product recommendations, gift suggestions, general inquiries (e.g., opening hours, store information) not covered above.\n\nThe PRIORITY must be exactly one of these uppercase values:\n- HIGH: urgent language (e.g., \"asap\", \"immediately\", \"handle it immediately\", \"fix this today\"), premium members requesting service (premium membership signals expected priority service), or any issue blocking the customer.\n- LOW: non-urgent or general requests.\n- MEDIUM: use only when neither HIGH nor LOW clearly applies; when in doubt, prefer HIGH or LOW.\n\nApply these rules carefully:\n- Always output the priority as one of HIGH, MEDIUM, or LOW \u2014 never NORMAL, URGENT, or any other word.\n- A message with urgent language like \"immediately\", \"asap\", or \"today\" raises priority to HIGH even if the request is otherwise general (e.g., \"what are your opening hours!\" \u2192 OTHER/HIGH).\n- A premium member making any request should be treated as HIGH priority.\n- General inquiries such as opening hours are OTHER unless urgency changes only the priority.\n- Classify by the underlying nature of the issue: a technical bug or checkout error is TECH regardless of how it is phrased; a delivery address problem is SHIPPING.\n- Do not wrap the output in quotes or add formatting; output only the LABEL/PRIORITY string, e.g., BILLING/HIGH.\n- Do not infer urgency that is not explicitly stated. Urgent language (\u201casap\u201d, \u201cimmediately\u201d, \u201ctoday\u201d, \u201curgent\u201d, etc.) must appear in the message for HIGH priority on urgency grounds. A problem being inconvenient or annoying does not by itself make it HIGH.\n- Absent explicit urgent language or premium membership signals, routine account/authentication issues (e.g., two-factor codes not arriving, password reset problems) default to LOW unless they clearly block the customer from using the service.\n- When a request is a plain description of a problem with no urgency cues, no premium signal, and no clear blocking impact, default to LOW (not MEDIUM and not HIGH).\n- Classify based on the primary service domain implied by the message. Authentication and login-related problems (including 2FA, MFA, verification codes, password resets) are ACCOUNT; payment and charge problems are BILLING; delivery and logistics are SHIPPING; product/website malfunctions are TECH.\n- Evaluate urgency separately from category: determine the LABEL first from the underlying nature of the issue, then determine the PRIORITY based only on explicit urgency cues, premium status, or blocking impact.",
+ "val_scores": [
+  0.0,
+  0.6125,
+  0.65,
+  0.6625,
+  0.7875,
+  0.8875,
+  0.7375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 343
+}

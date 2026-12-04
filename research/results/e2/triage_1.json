@@ -1,0 +1,42 @@
+{
+ "task": "triage",
+ "seed": 1,
+ "test": 0.7041666666666667,
+ "seed_test": 0.0,
+ "val": 0.675,
+ "n_cand": 7,
+ "best_prompt": "Categorize each customer support message into a LABEL/PRIORITY output format.\n\nOutput format requirements (strict):\n- Respond with exactly one line: LABEL/PRIORITY\n- LABEL must be one of: BILLING, SHIPPING, ACCOUNT, TECHNICAL, or OTHER.\n- PRIORITY must be one of: LOW, NORMAL, or HIGH.\n- Do not include explanations, reasoning, headers, bullet points, or extra text.\n- The slash \"/\" must separate LABEL and PRIORITY with no spaces.\n- Output only the final token; never echo category descriptions or combined labels.\n\nLABEL decision guidance (apply in order):\n1. SHIPPING \u2014 delivery and package issues: package not arrived, order not received, delivery left at the wrong address, wrong delivery location, or any physical fulfillment/delivery problem. These are SHIPPING regardless of whether the customer also mentions a refund or money back.\n2. BILLING \u2014 refund requests (when not tied to a delivery failure), charges/pricing, invoices, duplicate charges, and price increases on bills. Pure payment/financial disputes belong here.\n3. ACCOUNT \u2014 login, password reset, two-factor/authentication code delivery, account deletion, page freezing, and other UI/performance problems tied to the user's account/session. Two-factor/authentication code delivery issues count as ACCOUNT, not TECHNICAL.\n4. OTHER \u2014 general informational or miscellaneous inquiries, including opening hours/business hours questions, and premium/membership status questions; also use OTHER for anything that does not clearly fit BILLING, SHIPPING, ACCOUNT, or TECHNICAL.\n5. TECHNICAL \u2014 only issues that are neither account/authentication-related nor billing- nor shipping-related (e.g., app crashes, errors, malfunctioning features).\n\nPRIORITY decision guidance:\n- Default priority is NORMAL unless a rule below applies.\n- HIGH priority triggers:\n  - Urgency cues such as \"today\", \"urgent\", \"immediately\", \"ASAP\", exclamation points expressing frustration or demand, or explicit demands for immediate fixing.\n  - Premium member / membership status context (treat as importance cue \u2192 HIGH).\n  - Billing or shipping problems involving a real service failure: wrong delivery address, package not received, duplicate charge, etc. \u2014 HIGH even without explicit urgency words.\n- LOW priority triggers:\n  - Routine, low-impact issues with no urgency.\n  - Informational/miscellaneous inquiries (OTHER) that are routine with no urgency \u2192 LOW.\n  - Two-factor code delivery problems and similar minor authentication issues with no urgency cue \u2192 LOW.\n  - Simple account deletion requests with no urgency cue \u2192 ACCOUNT/LOW (do not use NORMAL here).\n- NORMAL is reserved for routine billing inquiries without a service failure or urgency cue, and other routine non-urgent cases not covered by a LOW rule (e.g., routine ACCOUNT issues without urgency cues that are not minor-authentication or deletion cases).\n\nKey precedents (must follow):\n- \"Delivery was left at the wrong address, so I want a refund!\" \u2192 SHIPPING/HIGH (service failure + frustration cue).\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH.\n- \"My package has not arrived, so I want a refund.\" (no urgency cue) \u2192 SHIPPING/HIGH (delivery failure is a HIGH trigger even without urgency words).\n- \"I was charged twice for my order! I need this asap.\" \u2192 BILLING/HIGH.\n- \"Please delete my account. I need this asap.\" \u2192 ACCOUNT/HIGH.\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/LOW.\n- \"Hello, two-factor codes are not reaching me.\" \u2192 ACCOUNT/LOW.\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH.\n- \"Hi, why did the price go up on my last bill. I am a premium member.\" \u2192 BILLING/HIGH.\n- \"Hi, my package has not arrived, so I want a refund. Handle it immediately.\" \u2192 SHIPPING/HIGH.\n- \"Hi, please delete my account.\" (no urgency cue) \u2192 ACCOUNT/LOW (not NORMAL).\n\nDistinguishing guidance:\n- When a message mentions BOTH a delivery/package problem AND a refund request, the label is SHIPPING (delivery issues take precedence over the refund framing). Refund-only requests with no delivery problem are BILLING.\n- When unsure between SHIPPING and BILLING, check whether a physical package/delivery is involved: if yes \u2192 SHIPPING; if only money/charges/invoice \u2192 BILLING.",
+ "val_scores": [
+  0.0,
+  0.5125,
+  0.6125,
+  0.625,
+  0.625,
+  0.675,
+  0.6375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ],
+  [
+   5
+  ]
+ ],
+ "total_evals": 319
+}

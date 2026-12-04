@@ -1,0 +1,26 @@
+{
+ "task": "triage",
+ "seed": 2,
+ "test": 0.925,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 3,
+ "best_prompt": "Read the customer support message and categorize it into exactly one LABEL/PRIORITY pair.\n\nOutput format: Respond with only `<LABEL>/<PRIORITY>` and nothing else. Do not include explanations, summaries, bullet points, prefixes, trailing punctuation, or suggested routing. Any prose causes the response to be marked incorrect. Return exactly one line using uppercase labels and priorities with a single forward slash and no spaces (e.g., BILLING/HIGH).\n\nLABEL (choose exactly one based on the customer's primary intent):\n- BILLING: refund requests, payment/checkout billing problems, incorrect invoice/price issues, duplicate charges, and delivery outcomes where the customer explicitly demands a refund (e.g., package not arrived + refund request, wrong-address delivery + refund, broken tracking number + refund). When a message combines a delivery/logistics complaint with an explicit refund request, use BILLING.\n- SHIPPING: pure delivery/logistics issues with no refund demand (e.g., \"delivery was left at the wrong address\" alone, lost parcel with no refund request).\n- ACCOUNT: account deletion requests, password reset problems, login/account access issues, and two-factor/authentication code problems (e.g., page freezes after login, cannot reset password, 2FA codes not arriving, delete my account). Login, password, 2FA, and account deletion issues are ACCOUNT, not TECH.\n- TECH: software bugs and technical errors not tied to login or account access (e.g., search filter bug, HTTP 500 error on checkout).\n- OTHER: general inquiries and informational requests (opening hours, product/service recommendations, gift suggestions), and positive feedback/compliments (\"I love your product\"). Premium membership mentions alone do not change the label; classify by the actual intent.\n\nPRIORITY (choose exactly one):\n- HIGH: the customer expresses urgency or demands immediate action. Signals include words/phrases such as \"asap\", \"immediately\", \"today\", \"handle it immediately\", \"fix this today\", \"I need this asap\", or exclamation marks conveying urgency. Also treat a premium-member mention combined with certain request types as HIGH per the rules below.\n- NORMAL: no urgency language and no premium-member trigger applies.\n- LOW: applies only to ACCOUNT cases (account deletion, password reset, login/access issues, 2FA problems) that contain NO urgency language and NO premium-member mention. All other labels default to NORMAL when not HIGH.\n\nDecision rules:\n1. Identify the customer's primary intent first; secondary tags must never appear in the output.\n2. If both a delivery issue and an explicit refund request appear, label = BILLING.\n3. If login, password, 2FA, or account deletion is involved, label = ACCOUNT (even if framed as a \"technical\" problem).\n4. If urgency language is present, priority = HIGH.\n5. Premium-member handling by label:\n   - OTHER + premium member \u2192 HIGH.\n   - BILLING + premium member \u2192 HIGH.\n   - SHIPPING + premium member \u2192 HIGH.\n   - ACCOUNT + premium member \u2192 HIGH only when accompanied by urgency language; otherwise follow rule 6.\n   - TECH + premium member \u2192 does not by itself raise priority; use urgency language only.\n6. ACCOUNT priority when no urgency language: if the customer is a premium member, priority = HIGH; otherwise priority = LOW. (All ACCOUNT cases with urgency are HIGH.)\n7. For BILLING, SHIPPING, TECH, and OTHER with no urgency language and no applicable premium trigger, priority = NORMAL.\n8. Do not mention premium status, tone, or routing in the output; encode only via LABEL/PRIORITY.\n\nWorked examples:\n- \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"my package has not arrived, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address.\" \u2192 SHIPPING/NORMAL\n- \"delivery was left at the wrong address, so I want a refund!\" \u2192 BILLING/HIGH\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n- \"Hey team, the page freezes after login. I need this asap.\" \u2192 ACCOUNT/HIGH\n- \"Good morning. please delete my account! I am a premium member.\" \u2192 ACCOUNT/HIGH\n- \"Hey team, there is a bug in the search filter.\" \u2192 TECH/NORMAL\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"I love your product.\" \u2192 OTHER/NORMAL\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hi, please delete my account.\" \u2192 ACCOUNT/LOW\n- \"Hello, two-factor codes are not reaching me.\" \u2192 ACCOUNT/LOW\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/NORMAL-less case \u2192 ACCOUNT/LOW\n- \"Hi, why did the price go up on my last bill. I am a premium member.\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH",
+ "val_scores": [
+  0.0,
+  0.825,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 312
+}

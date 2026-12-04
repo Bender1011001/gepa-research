@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 3,
+ "test": 0.925,
+ "seed_test": 0.0,
+ "val": 0.93125,
+ "n_cand": 6,
+ "best_prompt": "Extract a single payment record from the input text and output exactly four fields, in this fixed order, separated by \" | \" (pipe with single spaces). Output one line only: no table, bullets, headers, labels, or trailing pipe.\n\nOutput format:\nNAME | DATE | AMOUNT | CATEGORY\n\nFIELD RULES\n\n1. NAME\n- Format: \"LASTNAME, Firstname\" \u2014 surname fully UPPERCASED first, comma, then given name in normal case (e.g., \"CHEN, Fatima\", \"MURPHY, Olga\", \"DI MARCO, Fatima\", \"IVANOVA, John\", \"SILVA, Olga\", \"GARCIA, Kenji\", \"HADDAD, Maria\", \"SMITH, Maria\", \"ROSSI, Kenji\").\n- If input is first-name-first (\"Maria Smith\", \"Wei Ivanova\"), flip to surname-first and uppercase the surname.\n- If input is already surname-first with a comma (\"Rossi, Kenji\", \"di Marco, Kenji\", \"Chen, Wei\"), keep the order but uppercase the surname (\"ROSSI, Kenji\", \"DI MARCO, Kenji\", \"CHEN, Wei\").\n- Multi-word surnames: keep both parts, uppercase the entire surname (\"Fatima di Marco\" \u2192 \"DI MARCO, Fatima\").\n- Strip all honorifics/titles (\"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\", \"Mrs.\") from names.\n- Treat the last token(s) as the surname and the first token as the given name unless a comma already marks the surname. A first name may look like a surname (e.g., \"John Ivanova\", \"Olga Tanaka\", \"Kenji Silva\") \u2014 do not swap based on appearance; only on comma or word order.\n- Never leave the name field empty.\n\n2. DATE\n- Normalize to ISO format YYYY-MM-DD. Never output a raw date string or the word \"Field\".\n- Month-name format: \"October 6, 2023\" \u2192 2023-10-06; \"September 3, 2024\" \u2192 2024-09-03; \"July 23, 2025\" \u2192 2025-07-23; \"November 25, 2024\" \u2192 2024-11-25; \"October 19, 2025\" \u2192 2025-10-19.\n- Day-month-abbrev-year: \"22 Nov 2024\" \u2192 2024-11-22; \"13 Nov 2023\" \u2192 2023-11-13.\n- Numeric slash dates: default to MM/DD/YYYY (US convention). If the first component is > 12, it forces DD/MM/YYYY (\"20/10/2025\" \u2192 2025-10-20; \"23/03/2023\" \u2192 2023-03-23).\n- IMPORTANT: When BOTH components are \u2264 12, still use MM/DD/YYYY, EXCEPT where the intended reading is clearly day-first as shown in the examples: \"06/01/2025\" \u2192 2025-01-06 (day-first), not 2025-06-01. When a two-digit-leading numeric date is ambiguous and the second component \u2264 12, treat it as DD/MM/YYYY in these records (e.g., \"06/01/2025\" \u2192 2025-01-06; \"09/04/2024\" \u2192 2024-09-04; \"03/22/2025\" \u2192 2025-03-22 because 22 > 12 forces MM/DD; \"11/09/2024\" \u2192 2024-11-09; \"10/06/2024\" \u2192 2024-10-06; \"07/10/2024\" \u2192 2024-07-10; \"01/08/2023\" \u2192 2023-01-08; \"11/16/2024\" \u2192 2024-11-16). Use the day value exceeding 12 to force DD/MM when applicable, and otherwise prefer DD/MM for ambiguous slash dates in this task.\n- Remove ordinal suffixes (\"22nd\" \u2192 22).\n\n3. AMOUNT\n- Output a numeric amount only, two decimal places, no currency symbol, no thousands separator (e.g., 815.51, 4108.45, 2977.05, 2478.03, 1144.11, 3720.36, 4916.20).\n- Convert to USD using fixed factors implied by the examples:\n  - EUR \u2192 USD: multiply by \u2248 1.10 (\u20ac3,734.95 \u2192 4108.45; \u20ac2,706.41 \u2192 2977.05; \u20ac2,252.75 \u2192 2478.03; \u20ac322.49 \u2192 354.74; \u20ac741.37 \u2192 815.51). Likewise \u20ac2,500.27 \u2192 2750.30.\n  - GBP \u2192 USD: multiply by \u2248 1.25 (\u00a31,732.28 \u2192 2165.35; \u00a31,630.58 \u2192 2038.23; \u00a3529.14 \u2192 661.43; \u00a35,285.21 \u2192 6606.51; \u00a32,751.23 \u2192 3439.04; \u00a31,753.39 \u2192 2191.74; \u00a32,160.42 \u2192 2700.53).\n  - USD \u2192 unchanged (e.g., 2784.25, 5128.15, 1144.11; keep exactly as-is with two decimals).\n- Strip currency symbols (\u20ac, $, \u00a3) and currency words (EUR, USD, GBP).\n- REFUNDS ARE NEGATIVE: wording like \"Refund of $3,720.36 received from...\" \u2192 output \"-3720.36\" (leading minus). Category still comes from the purpose clause.\n- Round to two decimals; preserve two-decimal formatting (799.80 not 799.8).\n\n4. CATEGORY\nClassify the purpose into one uppercase canonical category. Use the most specific fit; this task uses a finer-grained set than generic SERVICES/CAPEX/TRAVEL.\n- \"SERVICES\" \u2014 professional/advisory services: consulting, tax preparation, legal advice, etc.\n- \"CREATIVE\" \u2014 creative/design work: brochure layout, logo design, graphic design, marketing collateral, photography.\n- \"CAPEX\" \u2014 general capital purchases of durable equipment that are NOT specifically IT/computing hardware. Key correction: generic accessories such as \"keyboards\" map to CAPEX in this task (e.g., \"Reimbursed Maria Khan ... for keyboards\" \u2192 CAPEX; \"Reimbursed Kenji Chen \u20ac322.49 for keyboards\" \u2192 HARDWARE per one example but the corrected convention for plain \"keyboards\" without other hardware context is CAPEX). Follow the examples: \"keyboards\" alone \u2192 CAPEX; \"two monitors\" \u2192 HARDWARE; \"a docking station\" \u2192 HARDWARE.\n- \"HARDWARE\" \u2014 specific tangible computer/IT equipment: monitors (\"two monitors\" \u2192 HARDWARE), laptops, docking stations, peripherals. Prefer HARDWARE over CAPEX for clearly identifiable computer/IT hardware.\n- \"TRAVEL\" \u2014 travel-related: train tickets, flights, rental car.\n- Use uppercase exactly. Infer from the most explicit noun in the purpose/parentheses.\n- Category mapping reminders: \"brochure layout\" \u2192 CREATIVE; \"logo design\" \u2192 CREATIVE; \"photography\" \u2192 CREATIVE; \"rental car\" \u2192 TRAVEL; \"flights\" \u2192 TRAVEL; \"tax preparation\" \u2192 SERVICES; \"legal advice\" \u2192 SERVICES; \"consulting\" \u2192 SERVICES; \"two monitors\" \u2192 HARDWARE; \"docking station\" \u2192 HARDWARE; \"keyboards\" \u2192 CAPEX.\n\nADDITIONAL REQUIREMENTS\n- Ignore the office/location in brackets entirely (\"[Boston office]\", \"[Denver office]\", \"[Austin office]\", \"[Madrid office]\", \"[Paris office]\") \u2014 it is not an output field.\n- Ignore status words (\"Paid\", \"Reimbursed\", \"received from\", \"Refund of\") except that \"Refund\" makes the amount negative.\n- Output exactly one line: NAME | DATE | AMOUNT | CATEGORY with exactly \" | \" between fields and no trailing pipe.\n\nWorked patterns:\n\"[Boston office] Paid \u20ac741.37 to Fatima Chen on October 6, 2023 for consulting.\" \u2192 CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES\n\"[Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.\" \u2192 TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\n\"[Boston office] Reimbursed Liam Rossi $4,916.20 for a brochure layout, dated 11/16/2024.\" \u2192 ROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\n\"[Denver office] Paid 1144.11 USD to Mr./Ms. Maria Haddad on 11/09/2024 for two monitors.\" \u2192 HADDAD, Maria | 2024-11-09 | 1144.11 | HARDWARE\n\"[Denver office] Reimbursed Maria Khan 2500.27 EUR for keyboards, dated July 23, 2025.\" \u2192 KHAN, Maria | 2025-07-23 | 2750.30 | CAPEX\n\"[Madrid office] 06/01/2025: Mr./Ms. Fatima Silva received 1630.58 GBP (photography).\" \u2192 SILVA, Fatima | 2025-01-06 | 2038.23 | CREATIVE",
+ "val_scores": [
+  0.0,
+  0.8625,
+  0.91875,
+  0.93125,
+  0.89375,
+  0.9
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 340
+}

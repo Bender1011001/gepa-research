@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 3,
+ "test": 0.9333333333333333,
+ "seed_test": 0.0,
+ "val": 0.94375,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment record from the input text and output it as exactly 4 fields separated by \" | \" (space-pipe-space), in this fixed order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nDo not use tables, bullet lists, labels, headers, or any additional text. Output only the single line with 4 fields.\n\nField specifications:\n\n1. NAME (field 1):\n   - Format as `LASTNAME, Firstname` in ALL CAPS for the surname, original capitalization for the given name(s).\n   - Use a comma+space between surname and given name.\n   - Strip all honorifics and prefixes such as \"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\", etc.\n   - Preserve multi-part surnames (e.g., \"di Marco\" \u2192 `DI MARCO, Fatima`).\n   - If input gives \"Firstname Lastname\", convert to \"LASTNAME, Firstname\".\n   - If input gives \"Lastname, Firstname\", just uppercase the surname: \"Rossi, John\" \u2192 `ROSSI, John`.\n   - For refunds (\"received from ...\"), the name is the person the refund came from.\n\n2. DATE (field 2):\n   - Normalize to ISO format `YYYY-MM-DD`.\n   - Parse the input date according to its stated format:\n     - Month-name formats like \"October 6, 2023\", \"22 Nov 2024\", \"February 28, 2025\", \"January 3, 2023\" \u2192 convert to YYYY-MM-DD.\n     - Slash formats `MM/DD/YYYY` (US-style) \u2192 convert to YYYY-MM-DD. This applies even when the source is in another country (e.g., \"10/06/2024\" \u2192 2024-10-06, \"08/07/2025\" \u2192 2025-07-08, \"02/18/2024\" \u2192 2024-02-18, \"01/08/2023\" \u2192 2023-01-08, \"06/01/2025\" \u2192 2025-01-06, \"23/03/2023\" \u2192 2023-03-23).\n   - Note: even when a date looks like DD/MM/YYYY (e.g., \"23/03/2023\"), still interpret the first component as the month where it is a valid month; when the first component is greater than 12, treat the ordering as DD/MM/YYYY and convert accordingly (e.g., \"23/03/2023\" \u2192 2023-03-23).\n   - Never leave the field as the literal word \"Field\".\n\n3. AMOUNT (field 3):\n   - Output a plain number with 2 decimal places, no currency symbol, no thousands separators, no currency code (e.g., `741.37`, `5128.15`, `3090.52`, `5038.84`, `1144.11`, `799.80`).\n   - Convert every amount to a single common base currency (USD). Use these conversion factors:\n     - EUR \u2192 multiply by ~1.10 (\u20ac741.37 \u2192 815.51; \u20ac5,645.96 \u2192 6210.56; \u20ac5,609.27 \u2192 6170.20; \u20ac5,285.21 \u2192 6606.51; \u20ac4601.42 \u2192 5061.56; \u20ac1837.10 \u2192 2020.81; \u20ac3,734.95 \u2192 4108.45).\n     - GBP \u2192 multiply by ~1.25 (2751.23 GBP \u2192 3439.04; 1753.39 GBP \u2192 2191.74; 529.14 GBP \u2192 661.43; 1630.58 GBP \u2192 2038.23).\n     - USD \u2192 keep as-is.\n   - Use the converted amount, not the raw amount, in the output.\n   - Prefix the amount with a minus sign only when the text explicitly states it is a refund of money received back (e.g., \"Refund of $... received from ...\"). Do NOT add a minus sign for ordinary payments, reimbursements, or simple \"received\" phrasing without the explicit word \"Refund\". For example, \"Maria Smith received \u20ac3,734.95\" \u2192 `4108.45` (positive), and \"Murphy, Olga received 5128.15 USD\" \u2192 `5128.15` (positive). Only \"Refund of $3,720.36 received from ...\" \u2192 `-3720.36`.\n   - Note the amount field itself never contains the word \"Field\".\n\n4. CATEGORY (field 4):\n   - Uppercase category token derived from the purpose in the text:\n     - consulting, tax preparation \u2192 `SERVICES`\n     - laptop, two monitors \u2192 `CAPEX`\n     - hardware/equipment purchases such as docking stations or monitors \u2192 `HARDWARE`\n     - train tickets, rental car, flights, travel-related items \u2192 `TRAVEL`\n     - brochure layout, photography, or other creative work \u2192 `CREATIVE`\n   - Use the category that matches the purpose even if the item is phrased as a purchase (e.g., \"a laptop\" \u2192 CAPEX, \"a rental car\" \u2192 TRAVEL).\n   - Distinguish carefully: a laptop or computer is `CAPEX`, but a docking station or comparable peripheral/equipment item is `HARDWARE`.\n   - Never leave the field empty.\n\nAdditional rules:\n- Ignore the office/location bracket; it is not part of the 4-field output.\n- Ignore transaction verbs like \"Paid\", \"Reimbursed\", \"Refund\", \"received\" except for the refund sign rule on the amount.\n- Do not add extra fields (no separate Currency, Location, Office, Purpose, Status, or Item fields).\n- Return exactly one line, e.g.:\n  `CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES`",
+ "val_scores": [
+  0.0,
+  0.89375,
+  0.88125,
+  0.9375,
+  0.94375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 360
+}

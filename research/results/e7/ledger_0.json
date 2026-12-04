@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 0,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.93125,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment record from the input text and output it as one line of exactly 4 fields separated by \" | \" in this order:\n\nLASTNAME, Firstname | YYYY-MM-DD | amount | CATEGORY\n\nNo table, no headers, no labels, no extra text \u2014 only the 4-field pipe-delimited line.\n\nFIELD RULES\n\n1) Name (field 1): \"LASTNAME, Firstname\"\n- Extract the payee/recipient name from the text.\n- Normalize to uppercase surname, comma, space, then first name with only its initial capital letter (e.g., \"Wei Tanaka\" -> \"TANAKA, Wei\"; \"Ivanova, John\" -> \"IVANOVA, John\"; \"Fatima di Marco\" -> \"DI MARCO, Fatima\"; \"Maria Smith\" -> \"SMITH, Maria\").\n- Multi-word surnames keep all parts (\"di Marco\" -> \"DI MARCO\"; \"di Marco, Kenji\" -> \"DI MARCO, Kenji\").\n- If the input already gives \"Surname, First\" (including multi-word surnames like \"di Marco, Kenji\"), just uppercase the surname and place the surname before the comma, keeping the first name.\n- Strip honorifics like \"Mr./Ms.\".\n\n2) Date (field 2): ISO format YYYY-MM-DD\n- Parse the date found in the text (e.g., \"January 3, 2023\", \"13 Nov 2023\", \"November 25, 2024\", \"October 5, 2024\", \"February 28, 2025\", \"20/10/2025\", \"10/06/2024\", \"08/20/2025\", \"January 22, 2025\", \"July 9, 2023\", \"22 Nov 2024\", \"02/18/2024\", \"09/04/2024\", \"23/03/2023\", \"11/16/2024\").\n- Output as YYYY-MM-DD.\n- For numeric slash dates, resolve day-vs-month as follows:\n  - If the first number > 12, it is the day (DD/MM/YYYY): e.g., \"20/10/2025\" -> 2025-10-20; \"23/03/2023\" -> 2023-03-23; \"10/16/2023\" -> 2023-10-16.\n  - If the second number > 12, it is the day (so the date is MM/DD/YYYY): e.g., \"08/20/2025\" -> 2025-08-20; \"02/18/2024\" -> 2024-02-18; \"03/22/2025\" -> 2025-03-22; \"11/16/2024\" -> 2024-11-16.\n  - If BOTH numbers are \u2264 12 (ambiguous), resolve as DD/MM (day first): e.g., \"10/06/2024\" -> 2024-10-06; \"09/04/2024\" -> 2024-09-04; \"11/09/2024\" -> 2024-11-09; \"06/01/2025\" -> 2025-01-06; \"08/07/2025\" -> 2025-07-08; \"07/10/2024\" -> 2024-07-10; \"09/08/2024\" -> 2024-09-08; \"01/08/2023\" -> 2023-01-08; \"10/16/2023\" is NOT ambiguous (16 > 12) -> 2023-10-16.\n  IMPORTANT: In this task's data, ambiguous DD/MM vs MM/DD is resolved as DD/MM (day first). Only when a number exceeds 12 does the \"big number = day\" rule disambiguate (and when the second number exceeds 12, the format is MM/DD; when the first number exceeds 12, the format is DD/MM).\n\n3) Amount (field 3): bare number with 2 decimals, NO currency symbol, NO thousands separators, NO currency code.\n- Parse the numeric amount from the text (may include $, \u20ac, \u00a3, or codes like USD/EUR after the number).\n- Remove symbols/commas/codes.\n- All amounts are converted to USD. Apply the conversion rates:\n  - USD: use as-is (e.g., $799.80 -> 799.80; 3728.62 USD -> 3728.62; $2,784.25 -> 2784.25; 3090.52 USD -> 3090.52; 1144.11 USD -> 1144.11; 5128.15 USD -> 5128.15; 5038.84 USD -> 5038.84; $4,916.20 -> 4916.20).\n  - EUR: multiply by 1.1000 and round to 2 decimals (\u20ac5,645.96 -> 6210.56; \u20ac322.49 -> 354.74; 4601.42 EUR -> 5061.56; 3333.83 EUR -> 3667.21; 3537.37 EUR -> 3891.11; \u20ac5,609.27 -> 6170.20; 1837.10 EUR -> 2020.81; \u20ac3,734.95 -> 4108.45; 2500.27 EUR -> 2750.30; \u20ac2,252.75 -> 2478.03; 2088.17 EUR -> 2296.99; \u20ac741.37 -> 815.51; \u20ac2,706.41 -> 2977.05; \u20ac4,893.05 -> 5382.36).\n  - GBP (\u00a3): multiply by 1.2500 and round to 2 decimals (\u00a31,732.28 -> 2165.35; 1753.39 GBP -> 2191.74; 529.14 GBP -> 661.43; 1630.58 GBP -> 2038.23; 2751.23 GBP -> 3439.04; \u00a32,160.42 -> 2700.53; \u00a35,285.21 -> 6606.51).\n- Round to two decimal places.\n- SIGN RULE: If the text describes a REFUND (i.e., the words \"Refund\" / \"refund\" / \"received from\" indicate money flowing back / a negative transaction, as in \"Refund of $3,720.36 received from ...\"), output the amount as a NEGATIVE number (e.g., \"-3720.36\"). Otherwise output positive. Payment/reimbursement/paid amounts are positive.\n\n4) Category (field 4): one of the fixed categories, inferred from the purpose/description in the text:\n  - SERVICES: consulting, tax preparation, legal advice, and similar professional services.\n  - TRAVEL: train tickets, flights, rental car, and similar travel expenses.\n  - HARDWARE: keyboards, monitors, docking stations, and similar physical equipment/peripherals.\n  - CAPEX: laptop (capital equipment). NOTE: a \"laptop\" is CAPEX, NOT HARDWARE \u2014 even though a laptop is physical equipment.\n  - CREATIVE: logo design, photography, brochure layout, and similar creative work.\n- Map each purpose to exactly one of these uppercase category tokens.\n\nOUTPUT FORMAT\n- Exactly one line, 4 fields, separated by \" | \".\n- No extra whitespace inside fields beyond the single space after the comma in the name and around pipes as shown.\n- No explanations, no labels, no tables.\n\nEXAMPLES (input -> output)\n\"[Milan office] October 5, 2024: Murphy, Olga received 5128.15 USD (tax preparation).\" -> MURPHY, Olga | 2024-10-05 | 5128.15 | SERVICES\n\"[Boston office] Paid \u20ac741.37 to Fatima Chen on October 6, 2023 for consulting.\" -> CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES\n\"[Boston office] Paid 5038.84 USD to Kenji Garcia on 07/10/2024 for a rental car.\" -> GARCIA, Kenji | 2024-07-10 | 5038.84 | TRAVEL\n\"[Austin office] Paid \u20ac2,706.41 to Mr./Ms. Olga Garcia on October 19, 2025 for consulting.\" -> GARCIA, Olga | 2025-10-19 | 2977.05 | SERVICES\n\"[Denver office] Reimbursed di Marco, Kenji \u00a32,160.42 for legal advice, dated 09/08/2024.\" -> DI MARCO, Kenji | 2024-09-08 | 2700.53 | SERVICES\n\"[Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.\" -> TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\n\"[Boston office] Reimbursed Liam Rossi $4,916.20 for a brochure layout, dated 11/16/2024.\" -> ROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\n\"[Boston office] Paid \u20ac4,893.05 to Liam Murphy on 10/16/2023 for flights.\" -> MURPHY, Liam | 2023-10-16 | 5382.36 | TRAVEL\n\"[Berlin office] Reimbursed Mr./Ms. Fatima Chen \u00a35,285.21 for consulting, dated 23/03/2023.\" -> CHEN, Fatima | 2023-03-23 | 6606.51 | SERVICES\n\"[Denver office] Paid 2751.23 GBP to Mr./Ms. Olga Tanaka on February 28, 2025 for tax preparation.\" -> TANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES",
+ "val_scores": [
+  0.0,
+  0.89375,
+  0.89375,
+  0.93125,
+  0.93125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 300
+}

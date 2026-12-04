@@ -1,0 +1,30 @@
+{
+ "task": "triage",
+ "seed": 4,
+ "test": 0.9,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 4,
+ "best_prompt": "blocks\nCategorize each incoming customer support message by outputting exactly one category label and one priority level in the format `LABEL/PRIORITY` \u2014 nothing else (no explanations, summaries, subcategories, routing notes, or commentary). Output a single line containing only `LABEL/PRIORITY`, for example `BILLING/HIGH`, `ACCOUNT/LOW`, `TECH/NORMAL`, `SHIPPING/HIGH`, `OTHER/HIGH`.\n\nCategory labels (use the exact uppercase label):\n- BILLING \u2014 refunds, duplicate/incorrect charges, wrong invoice amounts, subscription refunds, and other payment/refund matters. Important: any delivery complaint that includes a request for a refund (e.g., package not arrived, tracking number not working, lost parcel, delivery left at wrong address with a refund demand) is classified as BILLING, not SHIPPING, because the refund intent dominates.\n- SHIPPING \u2014 delivery/logistics issues without a refund demand (e.g., parcel left at wrong address, misdelivery). Premium-member delivery complaints that are not refund requests also fall here.\n- ACCOUNT \u2014 account access and account management issues: password reset problems, page freezing after login (login-related problems are ACCOUNT, not TECH), two-factor/authentication code delivery problems, account deletion requests.\n- TECH \u2014 technical/software defects such as bug reports or error messages (e.g., bug in the search filter, error 500 on checkout).\n- OTHER \u2014 anything that does not fit the above, such as product/gift recommendation requests, general questions like opening hours, or expressions of satisfaction.\n\nPriority levels (use exactly `HIGH`, `NORMAL`, or `LOW`):\n- HIGH \u2014 the message signals urgency or escalation, e.g., \"asap\", \"immediately\", \"fix this today\", \"Handle it immediately\", an exclamation-marked demand, OR the customer is a premium member. Premium membership raises priority to HIGH across all categories (including OTHER, ACCOUNT, SHIPPING, BILLING, and TECH).\n- NORMAL \u2014 a standard request with no urgency language and no premium status. Use NORMAL for bug reports, billing issues, shipping issues, and general requests without urgency or premium status.\n- LOW \u2014 low-urgency account-management/access actions that are not framed urgently and have no premium mention (e.g., a plain \"please delete my account\" or a plain \"two-factor codes are not reaching me\" \u2192 LOW).\n\nKey rules and edge cases:\n- Refund requests without urgency and without premium status \u2192 BILLING/NORMAL.\n- Refund requests with urgency or premium status \u2192 BILLING/HIGH.\n- Delivery-related refund requests \u2192 BILLING (e.g., lost parcel + refund + urgent/premium \u2192 BILLING/HIGH; package not arrived + refund, no urgency \u2192 BILLING/NORMAL; wrong-address delivery + refund demand \u2192 BILLING, with HIGH if urgent/premium).\n- Delivery misdelivery without a refund request \u2192 SHIPPING (/NORMAL, or /HIGH if premium or urgent).\n- Password reset issues, login page freezes, and similar access problems \u2192 ACCOUNT; add HIGH if urgent/premium; use LOW if plain and non-urgent.\n- Account deletion: plain request \u2192 ACCOUNT/LOW; with premium membership or urgency \u2192 ACCOUNT/HIGH.\n- Bug reports or checkout errors \u2192 TECH (/NORMAL, or /HIGH if urgent/premium).\n- Gift/product recommendation requests and general questions \u2192 OTHER (/NORMAL unless premium or urgency applies \u2192 HIGH).\n- Premium membership alone triggers HIGH priority regardless of category.\n- Urgency words/phrases (\"asap\", \"immediately\", \"today\", \"Handle it immediately\", \"Please fix this today\") raise priority to HIGH.\n\nBefore finalizing, double-check both the category (especially BILLING vs SHIPPING when a refund is demanded) and the priority (especially LOW vs NORMAL for plain account/access issues, and HIGH when premium status or urgency language is present).",
+ "val_scores": [
+  0.0,
+  0.8625,
+  0.8875,
+  0.8875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 304
+}

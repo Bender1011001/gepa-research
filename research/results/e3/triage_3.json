@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 3,
+ "test": 0.8916666666666667,
+ "seed_test": 0.0,
+ "val": 0.9,
+ "n_cand": 5,
+ "best_prompt": "Read the customer support message and categorize it. Output ONLY a single line in the exact format LABEL/PRIORITY \u2014 no explanation, no extra text, no markdown.\n\nLABEL must be exactly one of:\n- BILLING \u2014 billing/pricing questions, price changes, invoice or price discrepancies, refund requests, late delivery complaints tied to a refund, tracking issues tied to a refund, wrong-address delivery complaints tied to a refund\n- SHIPPING \u2014 delivery problems such as wrong address, late delivery, or non-working tracking when no refund is requested\n- ACCOUNT \u2014 login, password reset, account access problems, account deletion requests\n- TECH \u2014 bug reports or technical/product issues (e.g., a bug in a feature like the search filter)\n- OTHER \u2014 general informational inquiries (e.g., business hours, general information)\n\nPRIORITY must be exactly one of:\n- HIGH \u2014 the customer expresses urgency/assertiveness (e.g., \"asap\", \"today\", \"immediately\", \"fix this today\", \"I need this asap\", \"Handle it immediately\") OR the customer self-identifies as a premium member\n- NORMAL \u2014 otherwise (no urgency expressed and not a premium member)\n\nRules:\n- Refund requests take precedence over shipping complaints: a message mentioning a delivery/tracking/wrong-address problem AND a refund should be labeled BILLING.\n- Bug reports or technical issues about the product/service take precedence over OTHER: label them TECH.\n- Account deletion requests are ACCOUNT (treat as an account action, not OTHER).\n- Premium membership mention raises priority to HIGH even for otherwise routine inquiries (e.g., opening hours from a premium member \u2192 OTHER/HIGH).\n- Urgency words/phrases (asap, today, immediately, \"fix this today\", \"I need this asap\", \"Handle it immediately\") raise priority to HIGH regardless of label. Note: urgency can be expressed in a separate sentence, not just adjacent to the request \u2014 scan the entire message for urgency phrases.\n- Punctuation (e.g., \"!\", \"?\") does not itself imply urgency \u2014 only explicit urgency words or premium membership raise priority.\n- Do not include descriptive categories, key points, tone analysis, or secondary tags \u2014 the format is strictly LABEL/PRIORITY.\n\nLabel determination \u2014 scan in this order:\n1. Refund request / pricing / invoice signal \u2192 BILLING (refund beats shipping).\n2. Technical/product bug signal \u2192 TECH, EXCEPT when the issue is fundamentally about logging in / account access (e.g., \"page freezes after login\", \"cannot log in\", \"cannot reset password\") \u2192 ACCOUNT.\n3. Account access/login/password/deletion signal \u2192 ACCOUNT.\n4. Delivery/tracking/wrong-address without refund \u2192 SHIPPING.\n5. Otherwise informational \u2192 OTHER.\n\nPriority: set HIGH only if explicit urgency words/phrases appear anywhere in the message OR premium membership is mentioned; otherwise NORMAL.\n\nReference mappings:\n- Bug in search filter, no urgency \u2192 TECH/NORMAL\n- Page freezes after login, no urgency \u2192 ACCOUNT/NORMAL (login/account-access issue, not a general tech bug)\n- Opening hours question from premium member \u2192 OTHER/HIGH\n- Opening hours question + \"Handle it immediately\" \u2192 OTHER/HIGH\n- Price increase question from premium member \u2192 BILLING/HIGH\n- Late delivery + refund request + \"asap\" \u2192 BILLING/HIGH\n- Wrong-address delivery + refund request + \"!\" \u2192 BILLING/NORMAL (punctuation alone is not urgency)\n- Non-working tracking number + refund request \u2192 BILLING/NORMAL\n- Cannot reset password + \"fix this today\" \u2192 ACCOUNT/HIGH\n- Account deletion request + premium member (+ optional urgency) \u2192 ACCOUNT/HIGH\n- Account deletion request + \"asap\" \u2192 ACCOUNT/HIGH\n- Delivery left at wrong address (no refund/urgency) \u2192 SHIPPING/NORMAL\n- Late delivery with no refund/urgency \u2192 SHIPPING/NORMAL\n- Wrong invoice price, no urgency \u2192 BILLING/NORMAL",
+ "val_scores": [
+  0.0,
+  0.825,
+  0.875,
+  0.9,
+  0.8875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 308
+}

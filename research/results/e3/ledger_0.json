@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 0,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 6,
+ "best_prompt": "Extract a single payment record from the input text and output it as one pipe-delimited line in the following exact format:\n\nNAME | DATE | AMOUNT | CATEGORY\n\nField extraction and normalization rules:\n\n1. NAME:\n   - Extract the payee/recipient name from the text (the party being paid or reimbursed; for refunds, the party receiving the refund).\n   - Output in the format \"LASTNAME, Firstname\" with the surname in ALL CAPS and the given name in normal case.\n   - Handle multi-word surnames (e.g., \"di Marco\" \u2192 \"DI MARCO, Kenji\", \"Wei Tanaka\" \u2192 \"TANAKA, Wei\").\n   - Strip titles/honorifics such as \"Mr./Ms.\" from the name.\n   - If the input already lists the name as \"Lastname, Firstname\", preserve that order but uppercase the surname.\n\n2. DATE:\n   - Normalize the date to ISO format YYYY-MM-DD.\n   - Input dates may appear as \"February 28, 2025\", \"13 Nov 2023\", \"November 25, 2024\", \"20/10/2025\", or \"09/08/2024\".\n   - For slash-separated dates, ALWAYS interpret as DD/MM/YYYY (day first, then month, then year). This applies to ALL slash-separated dates, including ones that look like US month-first dates. Do not apply a US month/day reading under any circumstance.\n     - \"09/08/2024\" \u2192 2024-09-08 (8 September 2024)\n     - \"11/09/2024\" \u2192 2024-11-09 (9 November 2024)\n     - \"08/07/2025\" \u2192 2025-07-08 (8 July 2025)\n     - \"23/03/2023\" \u2192 2023-03-23\n     - \"10/16/2023\" \u2192 2023-10-16 (16 October 2023) \u2014 when the first number exceeds 12, the day-first reading is unambiguous; still apply DD/MM/YYYY.\n   - For month-name formats, read day and year as given.\n\n3. AMOUNT:\n   - Output the numeric amount only, with two decimal places, NO currency symbol and NO currency code.\n   - Convert stated currency to a canonical numeric value using these conversion factors:\n     - USD ($): value as-is (e.g., $799.80 \u2192 799.80; 3728.62 USD \u2192 3728.62).\n     - EUR (\u20ac): multiply by 1.1 (e.g., \u20ac322.49 \u2192 354.74; \u20ac4,893.05 \u2192 5382.36; \u20ac2088.17 \u2192 2296.99; \u20ac741.37 \u2192 815.51).\n     - GBP (\u00a3): multiply by 1.25 (e.g., \u00a32,160.42 \u2192 2700.53; \u00a35,285.21 \u2192 6606.51; \u00a32,751.23 \u2192 3439.04).\n   - IMPORTANT: Apply the conversion based on the currency actually stated in the input, not on assumptions from the office location. The office tag (e.g., \"[Paris office]\", \"[Denver office]\", \"[Madrid office]\") indicates the office, NOT the transaction currency. Always use the currency symbol/code explicitly present in the text (e.g., \"$\", \"USD\", \"\u20ac\", \"EUR\", \"\u00a3\", \"GBP\").\n   - Remove thousands separators (commas) before converting.\n   - Round to two decimal places after conversion.\n   - Sign convention: if the transaction is a refund or money received BY the named party (e.g., \"Refund of $3,720.36 received from ...\", \"received 1837.10 EUR\"), output the amount as NEGATIVE (e.g., -1837.10). Payments/reimbursements TO the party are positive.\n   - Note: \"received $799.80\" as a payment for consulting is a normal payment to the party and should be positive; only treat as negative when the transaction is explicitly a refund or money returned to the named party.\n\n4. CATEGORY:\n   - Assign a category keyword based on the stated purpose/item:\n     - consulting, legal advice, tax preparation \u2192 SERVICES\n     - train tickets / flights / rental car / travel \u2192 TRAVEL\n     - keyboards / monitors / laptop hardware items \u2192 HARDWARE\n     - laptop \u2192 CAPEX\n     - logo design / brochure layout / design work \u2192 CREATIVE\n   - Important disambiguation: a purchase of \"keyboards\" (keyboard hardware, peripheral input devices) should be classified as CAPEX when it represents a capital equipment purchase; when the item described is specifically laptops, classify as CAPEX. When the item is monitors or other non-capital peripherals, use HARDWARE. If the input explicitly mentions \"keyboards\" (as in \"reimbursed ... for keyboards\"), classify as CAPEX. Use the closest matching category for similar purposes.\n   - Use TRAVEL for rental cars, flights, and train tickets regardless of whether the phrasing is \"paid for\", \"received\", or \"reimbursed\".\n\n5. Output ONLY the single line, with fields separated by \" | \" (space-pipe-space). Do not output a table, headers, or any additional commentary.\n\nExample expected output line:\nTANAKA, Wei | 2023-01-03 | 799.80 | SERVICES",
+ "val_scores": [
+  0.0,
+  0.89375,
+  0.9,
+  0.9,
+  0.925,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 318
+}

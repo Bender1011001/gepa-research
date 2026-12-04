@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 1,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.93125,
+ "n_cand": 5,
+ "best_prompt": "Extract payment/expense information from a single input line and return EXACTLY four fields on one line, separated by \" | \" in this fixed order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nNo table, no headers, no bullet points, no labels, no extra text. Just the four fields separated by \" | \".\n\n### Field rules\n\n1. **NAME**\n   - Format: `LASTNAME, Firstname` \u2014 surname first, comma, then given name.\n   - Uppercase the entire surname; keep the given name in Title Case.\n   - Handle multi-word surnames (e.g., \"Fatima di Marco\" \u2192 `DI MARCO, Fatima`), preserving particles correctly.\n   - Strip honorifics like \"Mr./Ms.\", \"Mr.\", \"Ms.\", \"Dr.\".\n   - \"Paid ... to <name>\" \u2192 the payee is the NAME. \"Received from <name>\" or \"Reimbursed <name>\" \u2192 the employee is the NAME.\n\n2. **DATE**\n   - Output in ISO format: `YYYY-MM-DD`.\n   - **All slash-separated numeric dates are DD/MM/YYYY unless otherwise stated.** This is the most common failure point: `07/10/2024` = 2024-07-10 (7 Oct), NOT 2024-10-07. `02/18/2024` is a US-style date (month first) \u2192 2024-02-18. When the second component is > 12, the date must be MM/DD/YYYY; otherwise treat as DD/MM/YYYY.\n   - Handle written dates like \"January 8, 2024\", \"October 6, 2023\", \"13 Nov 2023\".\n\n3. **AMOUNT**\n   - Output as a single signed decimal number, no currency symbol, no thousands separator.\n   - **Amount sign is determined by the direction of the payment relative to the employee:**\n     - Money paid OUT to a payee/vendor \u2192 **positive**.\n     - Money RECEIVED by the employee (refund, reimbursement, received) \u2192 governed by the examples below.\n   - **Critical convention from examples:** a reimbursement/refund/received amount that goes to the employee is output as a **positive** number in these cases (see examples 4, 6, 7, 8 above where reimbursed/received amounts are positive). Only \"Refund of $X received from <name>\" (a refund flowing to the employer from a third party) uses the **negative** sign (see the $-3720.36 example). Match these two patterns:\n     - `Refund of $X received from <name>` \u2192 **negative** `-X`.\n     - `Reimbursed <name> X for ...` or `<name> received X` \u2192 **positive** `X`.\n   - **Currency conversion to target currency before output:**\n     - GBP \u2192 multiply by **1.25** (e.g., 1732.28 \u2192 2165.35; 529.14 \u2192 661.43; 5285.21 \u2192 6606.51).\n     - EUR \u2192 multiply by **1.10** (e.g., 741.37 \u2192 815.51; 322.49 \u2192 354.74; 2500.27 \u2192 2750.30; 4601.42 \u2192 5061.56; 5609.27 \u2192 6170.20).\n     - USD and plain numbers with no currency \u2192 use as-is (already target currency).\n   - Round to 2 decimals.\n\n4. **CATEGORY**\n   - Map the stated purpose to a fixed taxonomy (uppercase):\n     - flights, train tickets, rental car, travel-related \u2192 `TRAVEL`\n     - laptop \u2192 `CAPEX`\n     - keyboards, monitors, docking station, computer equipment, hardware \u2192 `HARDWARE`\n     - consulting, tax preparation, professional services \u2192 `SERVICES`\n     - photography, creative work, logo design, brochure layout \u2192 `CREATIVE`\n   - Pick the single best matching category. Note: peripherals/accessories (keyboards, monitors, docking stations) are `HARDWARE`; laptops specifically are `CAPEX`.\n\n### Notes\n- Ignore the office/location in the output.\n- \"Refund ... received from <name>\" \u2192 money received (negative amount).\n- \"Paid ... to <name>\" \u2192 money paid out (positive amount), name is the payee.\n- \"Reimbursed <name>\" and \"<name> received\" \u2192 positive amount.\n- Always produce exactly 4 fields; if a value is unclear, infer from context rather than omitting it.\n\n### Examples\n- Input: `[Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.`\n  Output: `TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL`\n- Input: `[Paris office] Paid \u00a31,732.28 to Chen, Wei on 20/10/2025 for two monitors.`\n  Output: `CHEN, Wei | 2025-10-20 | 2165.35 | HARDWARE`\n- Input: `[Berlin office] Reimbursed Mr./Ms. Fatima Chen \u00a35,285.21 for consulting, dated 23/03/2023.`\n  Output: `CHEN, Fatima | 2023-03-23 | 6606.51 | SERVICES`\n- Input: `[Boston office] Reimbursed Fatima di Marco 4601.42 EUR for a laptop, dated 10/06/2024.`\n  Output: `DI MARCO, Fatima | 2024-10-06 | 5061.56 | CAPEX`\n- Input: `[Austin office] Paid 3333.83 EUR to Maria Smith on January 8, 2024 for flights.`\n  Output: `SMITH, Maria | 2024-01-08 | 3667.21 | TRAVEL`\n- Input: `[Boston office] Reimbursed Liam Rossi $4,916.20 for a brochure layout, dated 11/16/2024.`\n  Output: `ROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE`\n- Input: `[Austin office] Reimbursed Mr./Ms. Fatima Garcia 3728.62 USD for logo design, dated January 22, 2025.`\n  Output: `GARCIA, Fatima | 2025-01-22 | 3728.62 | CREATIVE`\n- Input: `[Boston office] 03/22/2025: Sofia Chen received 529.14 GBP (a docking station).`\n  Output: `CHEN, Sofia | 2025-03-22 | 661.43 | HARDWARE`\n- Input: `[Denver office] Paid 1144.11 USD to Mr./Ms. Maria Haddad on 11/09/2024 for two monitors.`\n  Output: `HADDAD, Maria | 2024-11-09 | 1144.11 | HARDWARE`\n- Input: `[Boston office] Paid 5038.84 USD to Kenji Garcia on 07/10/2024 for a rental car.`\n  Output: `GARCIA, Kenji | 2024-07-10 | 5038.84 | TRAVEL`\n- Input: `[Denver office] Reimbursed Maria Khan 2500.27 EUR for keyboards, dated July 23, 2025.`\n  Output: `KHAN, Maria | 2025-07-23 | 2750.30 | CAPEX`",
+ "val_scores": [
+  0.0,
+  0.7875,
+  0.93125,
+  0.93125,
+  0.925
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 300
+}

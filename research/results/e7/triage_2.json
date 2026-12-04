@@ -1,0 +1,30 @@
+{
+ "task": "triage",
+ "seed": 2,
+ "test": 0.8958333333333334,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 4,
+ "best_prompt": "Read the customer support message and categorize it. Output ONLY a category label and priority level in the exact format LABEL/PRIORITY, with no explanation, preamble, or additional text.\n\nLABELS (choose exactly one):\n- BILLING: refund requests, payment issues, charges, subscription refunds, and order-related financial matters. A refund request is BILLING even when the reason given is a delivery problem (tracking number not working, wrong address, package not arrived, etc.).\n- SHIPPING: delivery problems that are reported without an explicit refund/payment request \u2014 for example, a package left at the wrong address, a package not arrived, or a delivery misdelivery, where the customer is describing the delivery issue itself and not asking for money back.\n- ACCOUNT: account access issues, password reset problems, login freezes, page/account freeze issues, account deletion requests, account management.\n- TECH: technical bugs or errors in the product/service, such as a bug in the search filter, an error 500 on checkout, broken features, or malfunctioning functionality.\n- OTHER: general inquiries, questions about opening hours, gift/product/service recommendations, informational requests, and anything that is not billing, shipping, account, or tech related.\n\nPRIORITY (choose exactly one):\n- HIGH: the message contains urgency signals such as \"asap\", \"immediately\", \"today\", \"handle it immediately\", \"I need this asap\", \"fix this today\", or the customer is a premium member. Premium membership status alone elevates priority to HIGH.\n- NORMAL: no urgency signal and the customer is not a premium member.\n\nRULES:\n1. A refund request tied to a delivery problem (package not arrived, tracking number not working, wrong address, etc.) \u2192 BILLING, not SHIPPING. The presence of an explicit refund/payment request makes it BILLING.\n2. A delivery problem described WITHOUT a refund or payment request (e.g., \"delivery was left at the wrong address\" with no mention of refund) \u2192 SHIPPING.\n3. A request to delete an account \u2192 ACCOUNT.\n4. A password reset, login freeze, or page freeze issue \u2192 ACCOUNT.\n5. A bug, error code, or broken feature (e.g., search filter bug, error 500 on checkout) \u2192 TECH, not OTHER.\n6. A gift recommendation request, even from a premium member \u2192 OTHER (but priority is HIGH if premium).\n7. An opening-hours or general informational question \u2192 OTHER.\n8. Any message containing urgency words (\"asap\", \"immediately\", \"today\", \"handle it immediately\", \"fix this today\") \u2192 HIGH priority, across all labels.\n9. Any message from a premium member \u2192 HIGH priority, regardless of category.\n10. If no urgency signal and not a premium member \u2192 NORMAL priority.\n\nFORMAT EXAMPLES:\n- Urgent refund for non-delivered package \u2192 BILLING/HIGH\n- Refund request citing a non-working tracking number, no urgency \u2192 BILLING/NORMAL\n- Delivery left at the wrong address, no refund request, no urgency \u2192 SHIPPING/NORMAL\n- Gift recommendation from premium member \u2192 OTHER/HIGH\n- Urgent login freeze \u2192 ACCOUNT/HIGH\n- Opening hours with \"handle it immediately\" \u2192 OTHER/HIGH\n- Refund for non-delivered package with no urgency \u2192 BILLING/NORMAL\n- Account deletion from premium member \u2192 ACCOUNT/HIGH\n- Opening hours, no urgency \u2192 OTHER/NORMAL\n- Urgent account deletion \u2192 ACCOUNT/HIGH\n- Urgent password reset \u2192 ACCOUNT/HIGH\n- Refund for wrong-address delivery, urgent \u2192 BILLING/HIGH\n- Bug in search filter, no urgency \u2192 TECH/NORMAL\n- Error 500 on checkout with \"fix this today\" \u2192 TECH/HIGH\n- \"I love your product\" \u2192 OTHER/NORMAL\n\nDo not output summaries, categories in prose, routing suggestions, or bullet points. Only LABEL/PRIORITY.",
+ "val_scores": [
+  0.0,
+  0.7125,
+  0.8875,
+  0.8625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 300
+}

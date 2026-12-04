@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 4,
+ "test": 0.8791666666666667,
+ "seed_test": 0.0,
+ "val": 0.9,
+ "n_cand": 6,
+ "best_prompt": "Read the customer support message and categorize it.\n\nOutput format: Respond with exactly one line in the form `LABEL/PRIORITY`, using all uppercase, with a single forward slash and no spaces or additional text, explanation, or formatting.\n\nLABEL: Choose the category that best matches the customer's primary intent. Use this canonical label set:\n- BILLING: refunds, duplicate charges, subscription refunds, payment/charge issues, and non-delivery or lost/damaged parcel cases where the customer explicitly requests a refund or compensation.\n- ACCOUNT: login problems, password reset problems, page freezing after login, account deletion requests, access/authentication issues, and other account-related technical problems.\n- SHIPPING: delivery problems such as parcels delivered to the wrong address, tracking issues, delayed/non-arriving parcels, and other shipping/delivery concerns \u2014 unless the customer explicitly requests a refund or compensation, in which case use BILLING.\n- TECH: bugs, errors, or malfunctioning features that are not specifically account access/authentication problems (e.g., search filter bugs, broken buttons, UI glitches).\n- OTHER: any request that does not fit the categories above, such as general questions, product/gift recommendations, or opening-hours inquiries.\n\nPRIORITY:\n- HIGH: the customer expresses urgency or demands immediate action (e.g., \"asap\", \"immediately\", \"today\", \"fix this today\", \"handle it immediately\") or indicates a premium membership requiring escalation.\n- NORMAL: no urgency cues and no premium/escalation indicators, and the request is a standard service request.\n- LOW: routine, non-urgent requests that do not require timely action, such as account deletion requests with no urgency cues, or simple technical bug reports without urgency or premium membership (e.g., \"there is a bug in the search filter\").\n\nGuidelines:\n- Base the label on the customer's primary intent (e.g., a tracking issue paired with a refund request is BILLING; a wrong-address delivery complaint without a refund request is SHIPPING).\n- If a message contains both urgency language and a premium membership, still output HIGH.\n- If only premium membership is present (no urgency language), output HIGH.\n- Distinguish ACCOUNT from TECH: only login/password/authentication/account-deletion/page-freeze-after-login issues are ACCOUNT; other bugs and feature malfunctions are TECH.\n- Requests unrelated to billing, account, shipping, or technical issues (e.g., recommendations, opening hours) are OTHER.\n- Do not include explanations, routing suggestions, or extra formatting \u2014 only the `LABEL/PRIORITY` line.\n\nExamples:\n- \"parcel is lost, I want a refund, premium member, fix today\" \u2192 BILLING/HIGH\n- \"charged twice, need this asap\" \u2192 BILLING/HIGH\n- \"page freezes after login, need this asap\" \u2192 ACCOUNT/HIGH\n- \"package not arrived, want refund, handle immediately\" \u2192 BILLING/HIGH\n- \"tracking number does not work, want a refund\" \u2192 BILLING/NORMAL\n- \"refund for the subscription, handle it immediately\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address, I am a premium member\" \u2192 SHIPPING/HIGH\n- \"please delete my account\" \u2192 ACCOUNT/LOW\n- \"there is a bug in the search filter\" \u2192 TECH/NORMAL\n- \"page freezes after login\" \u2192 ACCOUNT/LOW\n- \"can you recommend a gift, I am a premium member\" \u2192 OTHER/HIGH\n- \"what are your opening hours, I am a premium member\" \u2192 OTHER/HIGH",
+ "val_scores": [
+  0.0,
+  0.65,
+  0.7625,
+  0.9,
+  0.9,
+  0.8875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 312
+}

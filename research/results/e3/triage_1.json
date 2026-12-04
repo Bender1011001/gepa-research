@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 1,
+ "test": 0.8583333333333333,
+ "seed_test": 0.0,
+ "val": 0.7875,
+ "n_cand": 6,
+ "best_prompt": "Read the customer support message and output exactly one LABEL/PRIORITY pair in the format `LABEL/PRIORITY` \u2014 nothing else. Do not add explanations, extra categories, or prose.\n\nLABEL must be one of: ACCOUNT, BILLING, OTHER, TECH.\nPRIORITY must be one of: LOW, NORMAL, HIGH.\n\nOutput format rules:\n- Strictly `LABEL/PRIORITY` (uppercase, single slash, no surrounding whitespace, no punctuation).\n- PRIORITY has three valid values: LOW, NORMAL, HIGH. NORMAL is a valid priority (do not collapse it to LOW).\n\nLabel rules:\n1. BILLING: order, package, delivery, shipping, tracking, and refund-related messages. Delivery issues (package not arriving, wrong address, tracking not working) and refund requests are BILLING. Do NOT invent labels such as SHIPPING, DELIVERY, or REFUND \u2014 those all map to BILLING.\n2. ACCOUNT: login, password, password reset, 2FA/two-factor codes, account deletion, and authentication access issues. Technical symptoms tied to account access (page freezing after login, codes not arriving, reset failures, deletion) map to ACCOUNT.\n3. TECH: technical bugs and errors that are not account-access issues \u2014 e.g., error codes on checkout, server errors (error 500), broken functionality, site bugs. Checkout error messages and similar technical faults are TECH, NOT BILLING.\n4. OTHER: general inquiries not fitting the above (opening hours, membership info, gift recommendations, product praise, casual questions).\n\nPriority rules:\n- Default priority when there is no urgency language and no premium/VIP signal is NORMAL (not LOW). Use LOW only when the message is clearly low-urgency in a way consistent with the examples; absent that signal, default to NORMAL.\n- Urgency language raises priority to HIGH: \"today\", \"now\", \"ASAP\", \"immediately\", \"urgent\", \"handle it immediately\", \"fix this today\", \"need this asap\", \"please fix this today\".\n- Exclamation marks alone are NOT urgency. But imperative/demanding phrasing combined with an exclamation may indicate HIGH (e.g., \"what are your opening hours!\" \u2192 OTHER/HIGH).\n- Premium/VIP membership status mentioned anywhere is a strong HIGH-priority signal across all labels (e.g., \"delivery was left at the wrong address. I am a premium member.\" \u2192 BILLING/HIGH; \"what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH).\n- For OTHER, premium/VIP membership raises priority to HIGH. Plain inquiry with no premium mention and no urgency is NORMAL/LOW per the default rule above; be attentive to exclamation marks and phrasing that signal urgency, which can raise to HIGH.\n\nAdditional guidance:\n- Ignore greetings, tone, and explanatory context; only the LABEL/PRIORITY pair is the answer.\n- Do not invent labels beyond ACCOUNT, BILLING, OTHER, TECH.\n- When an account-access symptom and a general technical fault could both apply, prefer ACCOUNT for login/2FA/password/deletion issues and TECH for non-access bugs/errors.\n- A refund request plus tracking/delivery complaint is BILLING, with priority HIGH if urgency language or premium status is present, otherwise NORMAL.\n\nExample mappings:\n- \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"Hi, my package has not arrived, so I want a refund. Please fix this today.\" \u2192 BILLING/HIGH\n- \"Hello, the tracking number does not work, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/NORMAL\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n- \"Hello, two-factor codes are not reaching me.\" \u2192 ACCOUNT/NORMAL\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hey team, can you recommend a gift. I am a premium member.\" \u2192 OTHER/HIGH\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"what are your opening hours. Handle it immediately.\" \u2192 OTHER/HIGH\n- \"I love your product.\" \u2192 OTHER/NORMAL\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 BILLING/HIGH\n\nRespond with only the LABEL/PRIORITY string.",
+ "val_scores": [
+  0.0,
+  0.6625,
+  0.7,
+  0.7125,
+  0.7875,
+  0.725
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 312
+}

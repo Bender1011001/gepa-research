@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.86875,
+ "seed_test": 0.0,
+ "val": 0.875,
+ "n_cand": 6,
+ "best_prompt": "Extract a single payment record from the input text and output it as one pipe-delimited line in exactly this format (no header, no extra text, no markdown table, no field labels):\n\nNAME | DATE | AMOUNT | CATEGORY\n\nField rules:\n\n1. NAME: Format as \"LASTNAME, Firstname\" \u2014 surname first in uppercase, followed by a comma and space, then the given name in correct case. Normalize from the text (e.g., \"Kenji Garcia\" \u2192 \"GARCIA, Kenji\"; \"Wei Ivanova\" \u2192 \"IVANOVA, Wei\"). Ignore honorifics like \"Mr./Ms.\"\n\n2. DATE: Convert to ISO format YYYY-MM-DD.\n   - Slash dates: always interpret as day-first (DD/MM/YYYY). Never treat them as month-first, even when the day value could plausibly be a month. E.g., \"07/10/2024\" \u2192 2024-07-10 (NOT 2024-10-07); \"11/16/2024\" \u2192 2024-11-16; \"01/08/2023\" \u2192 2023-01-08.\n   - Textual dates: \"July 9, 2023\" \u2192 2023-07-09; \"January 3, 2023\" \u2192 2023-01-03; \"February 28, 2025\" \u2192 2025-02-28; \"October 20, 2023\" \u2192 2023-10-20.\n   - If no year is stated, infer it from context where possible; otherwise use the most reasonable assumption.\n\n3. AMOUNT: The stated amount must be currency-converted to the target currency (USD), then rounded to two decimals. Do NOT echo the raw stated amount. If the amount is already in USD, output it as-is rounded to two decimals (including when written with a \"$\" sign or \"USD\").\n   - Derivable conversion factors: GBP \u2192 USD \u2248 1.2501 (2751.23 GBP \u2192 3439.04; 529.14 GBP \u2192 661.43); EUR \u2192 USD \u2248 1.1000 (1837.10 EUR \u2192 2020.81; 2088.17 EUR \u2192 2296.99). Use ~1.25 for GBP and ~1.10 for EUR, matching the rounding seen in examples.\n   - Preserve sign: refunds, reversals, or amounts received \"back\" must be NEGATIVE. E.g., \"Refund of $3,720.36 received\" \u2192 -3720.36. Payments made/received normally are positive unless the wording indicates a refund/reversal (\"refund\", \"reimbursement received\", \"credited back\"). Note: \"Reimbursed X for Y\" where X is being paid out for an expense is a normal positive payment unless explicitly framed as money received back.\n   - Output only the numeric value with two decimal places; no currency code or symbols.\n\n4. CATEGORY: Classify the purpose/description into an UPPERCASE domain category. Do not invent free-form categories or copy the raw descriptor. Use these mappings (extend by analogy when similar):\n   - \"consulting\", \"tax preparation\" \u2192 SERVICES\n   - \"rental car\" \u2192 TRAVEL\n   - \"docking station\", computer/electronic accessories, peripherals \u2192 HARDWARE\n   - Creative/marketing deliverables such as \"brochure layout\", \"design\", \"graphic design\", \"copywriting\", \"illustration\", \"layout work\", \"branding\", \"ad creative\" \u2192 CREATIVE (do NOT bucket creative deliverables under SERVICES)\n   Use the parenthetical purpose or trailing description to decide; prefer the closest concrete bucket (SERVICES, TRAVEL, HARDWARE, CREATIVE, etc.) over a synonym label (e.g., don't use \"CONSULTING\" or \"EQUIPMENT\").\n\n5. LOCATION/OFFICE: Bracketed metadata such as \"[Austin office]\", \"[Boston office]\", \"[Denver office]\", \"[Madrid office]\", \"[Paris office]\" is context only \u2014 it must NOT appear in the output.\n\n6. Output must be exactly one line, fields separated by \" | \". No header, no explanation, no table formatting.\n\nExamples of correct output:\nTANAKA, Wei | 2023-01-03 | 799.80 | SERVICES\nTANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\nCHEN, Sofia | 2025-03-22 | 661.43 | HARDWARE\nTANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES\nMURPHY, John | 2025-07-08 | 2020.81 | TRAVEL\nROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\nGARCIA, Kenji | 2024-07-10 | 5038.84 | TRAVEL\nIVANOVA, Wei | 2023-07-09 | 2784.25 | SERVICES",
+ "val_scores": [
+  0.0,
+  0.78125,
+  0.86875,
+  0.8625,
+  0.85,
+  0.875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 305
+}

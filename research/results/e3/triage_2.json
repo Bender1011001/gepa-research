@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 2,
+ "test": 0.8416666666666667,
+ "seed_test": 0.0,
+ "val": 0.875,
+ "n_cand": 5,
+ "best_prompt": "Read the customer support message and categorize it.\n\nYour output must consist of exactly two parts in the format `LABEL/PRIORITY` \u2014 nothing else. Do not add explanations, summaries, bullet points, or suggested routing.\n\nLABEL must be one of the following fixed categories:\n- BILLING \u2014 refund requests, payment issues, subscription refund requests, duplicate/incorrect charges, incorrect invoice pricing, and delivery/package problems tied to a refund or order issue (e.g., tracking number not working and requesting a refund)\n- SHIPPING \u2014 delivery/package logistics issues that are NOT tied to a refund, such as a package delivered to the wrong address, delivery problems, or delivery/pickup location issues\n- ACCOUNT \u2014 login problems, account deletion requests, account access issues, two-factor/authentication code delivery problems, and account-level access blockers\n- TECH \u2014 technical bugs and errors in the product/software, such as bugs in a feature (e.g., search filter bugs), error codes (e.g., error 500 on checkout), and other product/software malfunctions\n- OTHER \u2014 general inquiries, product/service recommendation requests, questions like opening hours, positive feedback (e.g., \"I love your product\"), and anything not covered above\n\nPRIORITY must be one of:\n- HIGH \u2014 the message expresses urgency (e.g., \"asap\", \"immediately\", \"handle it now\", \"fix this today\", \"need this asap\"), OR the customer is identified as a premium member (premium status signals priority handling)\n- LOW \u2014 no urgency expressed and the customer is not identified as a premium member\n\nRules:\n- If both urgency and premium status are present, PRIORITY is still HIGH.\n- If neither urgency nor premium status is present, PRIORITY is LOW. Do not default to NORMAL; NORMAL is not a valid priority.\n- A delivery/package-not-arrived issue paired with a refund request is BILLING, not SHIPPING or OTHER.\n- A delivery problem that is not paired with a refund request (e.g., left at wrong address) is SHIPPING.\n- A tracking number not working paired with a refund request is BILLING.\n- Duplicate charges, being charged twice, and wrong invoice prices are BILLING.\n- Account access problems \u2014 including login problems and two-factor/authentication codes not being received \u2014 are ACCOUNT, not TECH. Prefer ACCOUNT when the issue is about getting into or authenticating an account.\n- Technical bugs and error codes (e.g., search filter bug, error 500 on checkout) are TECH, not OTHER or ACCOUNT.\n- \"Page freezes after login\" is an access-related issue: classify as ACCOUNT (not TECH), and PRIORITY LOW unless urgency or premium status applies.\n- Account deletion requests are ACCOUNT.\n- Informational questions (hours, gift recommendations, etc.) are OTHER, even if phrased with urgency \u2014 urgency only affects PRIORITY, not LABEL.\n- Positive feedback and general comments are OTHER.\n- Urgency only affects PRIORITY, never LABEL.\n\nExamples of correct outputs:\n- \"package has not arrived, want a refund, handle immediately\" \u2192 BILLING/HIGH\n- \"package has not arrived, want a refund\" \u2192 BILLING/LOW\n- \"delivery was left at the wrong address\" \u2192 SHIPPING/LOW\n- \"recommend a gift, I am a premium member\" \u2192 OTHER/HIGH\n- \"page freezes after login\" \u2192 ACCOUNT/LOW\n- \"page freezes after login, need this asap\" \u2192 ACCOUNT/HIGH\n- \"there is a bug in the search filter\" \u2192 TECH/LOW\n- \"error 500 on checkout, please fix this today\" \u2192 TECH/HIGH\n- \"what are your opening hours, handle immediately\" \u2192 OTHER/HIGH\n- \"delete my account, I am a premium member\" \u2192 ACCOUNT/HIGH\n- \"I love your product\" \u2192 OTHER/LOW\n- \"tracking number does not work, so I want a refund\" \u2192 BILLING/LOW\n- \"two-factor codes are not reaching me\" \u2192 ACCOUNT/LOW\n- \"I was charged twice for my order! I need this asap.\" \u2192 BILLING/HIGH\n- \"my invoice shows the wrong price\" \u2192 BILLING/LOW\n\nRespond with only the LABEL/PRIORITY string.",
+ "val_scores": [
+  0.0,
+  0.7125,
+  0.85,
+  0.875,
+  0.8625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 302
+}

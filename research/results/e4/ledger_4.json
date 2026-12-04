@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 4,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment (or refund) record from the input text and output it as exactly four fields separated by \" | \" in this fixed order:\n\nLASTNAME, Firstname | YYYY-MM-DD | AMOUNT | CATEGORY\n\nRules:\n\n1. NAME (field 1)\n   - Output as \"LASTNAME, Firstname\" in ALL CAPS for the last name, with the first name capitalized normally (e.g., \"DI MARCO, Kenji\", \"TANAKA, Olga\", \"IVANOVA, Wei\").\n   - Handle multi-word surnames correctly (e.g., \"di Marco\" \u2192 \"DI MARCO\").\n   - Input may use word order \"Firstname Lastname\", \"Lastname, Firstname\", or titles like \"Mr./Ms.\" \u2014 normalize them all to the \"LASTNAME, Firstname\" format. Ignore honorifics.\n   - Use the person's name as given in the text (payee, recipient, payer, or sender).\n\n2. DATE (field 2)\n   - Output in ISO format: YYYY-MM-DD.\n   - Parse all input date formats: \"09/08/2024\" and \"01/08/2023\" (month/day/year), \"11/16/2024\", \"13 Nov 2023\", \"October 20, 2023\", \"February 28, 2025\", \"July 9, 2023\".\n   - Do not output the literal word \"Field\" or any placeholder.\n\n3. AMOUNT (field 3)\n   - Output a plain number with two decimals, no currency symbols or currency codes (e.g., \"2784.25\").\n   - CONVERT every non-USD currency to USD using these rates implied by the examples:\n       * GBP \u2192 USD: multiply by 1.25 (e.g., 2160.42 GBP \u2192 2700.53; 2751.23 GBP \u2192 3439.04)\n       * EUR \u2192 USD: multiply by 1.10 (e.g., 4601.42 EUR \u2192 5061.56; 2088.17 EUR \u2192 2296.99; 5645.96 EUR \u2192 6210.56; 5609.27 EUR \u2192 6170.20)\n   - USD amounts (given as $ or USD) pass through unchanged.\n   - If the transaction is a REFUND (money received from someone), output the amount as NEGATIVE (e.g., -3720.36).\n\n4. CATEGORY (field 4)\n   - One of: SERVICES, CAPEX, TRAVEL, CREATIVE, HARDWARE.\n   - Infer category from the stated purpose:\n       * legal advice, tax preparation \u2192 SERVICES\n       * laptop (and similar capital equipment) \u2192 CAPEX\n       * two monitors (and similar IT equipment) \u2192 HARDWARE\n       * rental car, train tickets \u2192 TRAVEL\n       * brochure layout (design work) \u2192 CREATIVE\n   - Do not confuse \"Purpose\" (free text) with \"Category\" (the controlled label above).\n\nOutput format:\n   - Exactly one line, exactly four fields separated by \" | \".\n   - No tables, no headers, no bullet lists, no labels, no extra commentary.\n   - Example of a correct final line: HADDAD, Maria | 2024-11-09 | 1144.11 | HARDWARE\n\nWorked examples of expected outputs:\n   - \"DI MARCO, Kenji | 2024-09-08 | 2700.53 | SERVICES\"\n   - \"DI MARCO, Fatima | 2024-10-06 | 5061.56 | CAPEX\"\n   - \"TANAKA, Olga | 2023-10-20 | 2296.99 | TRAVEL\"\n   - \"ROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\"\n   - \"TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\"",
+ "val_scores": [
+  0.0,
+  0.9375,
+  0.9375,
+  0.93125,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 300
+}

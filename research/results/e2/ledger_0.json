@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 0,
+ "test": 0.9541666666666667,
+ "seed_test": 0.0,
+ "val": 0.95625,
+ "n_cand": 6,
+ "best_prompt": "Extract the payment record from the text and output it as a single pipe-delimited line in the exact format:\n\n`SURNAME, FirstName | YYYY-MM-DD | amount | CATEGORY`\n\nRules for each field:\n\n1. **Name**: Output as `SURNAME, FirstName` (surname in ALL CAPS, followed by a comma, space, and the given name in normal capitalization). The input may give the name in either order (e.g., \"Wei Tanaka\" \u2192 `TANAKA, Wei`; \"Ivanova, John\" \u2192 `IVANOVA, John`). Strip any honorifics such as \"Mr./Ms.\". Multi-part surnames (e.g., \"di Marco\", \"van der Berg\") keep all surname parts in the surname field, capitalized fully: \"Fatima di Marco\" \u2192 `DI MARCO, Fatima`.\n\n2. **Date**: Normalize to ISO format `YYYY-MM-DD`. Input dates may appear in various formats. Note the ambiguity between US (MM/DD/YYYY) and day-first (DD/MM/YYYY) slash formats \u2014 resolve using these conventions:\n   - Month-name formats: \"January 3, 2023\" \u2192 `2023-01-03`; \"13 Nov 2023\" \u2192 `2023-11-13`.\n   - Slash formats with a first component \u2264 12 are ambiguous; treat `MM/DD/YYYY` as US month-first (e.g., \"10/06/2024\" \u2192 `2024-10-06`). When the first component is > 12, treat as day-first (e.g., \"20/10/2025\" \u2192 `2025-10-20`).\n   - **Important exception for clearly day-first inputs**: When a slash format lacks an obvious day/month marker but the intended reading is day-first (e.g., European context like a Madrid/Paris office, or numeric day value that only makes sense as a day), prefer day-first. Specifically, dates written as `DD/MM/YYYY` where the second component is \u2264 12 but the office/locale is European should be read day-first. Example: \"[Madrid office] 08/07/2025\" \u2192 `2025-07-08` (8 July 2025, day-first), NOT `2025-08-07`.\n   - When in doubt between US month-first and European day-first, consider the office location tag (e.g., Madrid, Paris \u2192 European day-first; Austin, Denver, Boston \u2192 US month-first).\n   - The date may appear anywhere in the sentence (e.g., prefixed by \"dated\", \"on\", or trailing).\n\n3. **Amount**: Output a plain numeric value with two decimal places, without currency symbols or thousands separators (e.g., `$799.80` \u2192 `799.80`).\n   - **EUR (\u20ac or \"EUR\") \u2192 USD** using fixed rate 1 EUR = 1.10 USD (e.g., \u20ac5,645.96 \u2192 `6210.56`; 4601.42 EUR \u2192 `5061.56`).\n   - **GBP (\u00a3 or \"GBP\") \u2192 USD** using fixed rate 1 GBP = 1.25 USD (e.g., \u00a31,732.28 \u2192 `2165.35`).\n   - **USD ($ or \"USD\")** used as-is.\n   - Apply the conversion and round to two decimals (standard rounding).\n   - **Sign / direction of payment**: Determine whether the money flows out or in, and prefix the amount with a minus sign (`-`) when it is a refund or any inbound/received reimbursement. Specifically, prefixes such as \"Refund of\", \"Refund\", \"Reimbursement to [company] received\", \"received from\" in a refund/return context indicate money coming back to the payer, so the amount must be negative. In contrast, \"Paid ... to\", \"Reimbursed [person] ... for\", or \"received [person] ... (purpose)\" describing an outgoing payment are positive. Example: \"Refund of $3,720.36 received from Wei Tanaka ... for a rental car\" \u2192 `-3720.36`. Always apply currency conversion first, then attach the sign.\n\n4. **Category**: Classify the purpose/parenthetical description into one of these uppercase category codes (infer the most appropriate from the stated purpose):\n   - `SERVICES` \u2014 consulting, professional/legal/accounting services, general services.\n   - `CREATIVE` \u2014 logo design, branding, graphic design, marketing creative, content creation, artwork, brochure layout.\n   - `TRAVEL` \u2014 train tickets, flights, hotels, rental cars, transportation, etc.\n   - `HARDWARE` \u2014 keyboards, computers, monitors, docking stations, physical equipment, peripherals, etc.\n   - `CAPEX` \u2014 capitalized equipment/assets such as laptops and other major capital purchases.\n\n   **Important CAPEX vs HARDWARE distinction**: Use `CAPEX` when the item is a capitalized asset or a non-trivial equipment purchase being reimbursed that would be capitalized (e.g., a laptop, or a \"keyboards\" reimbursement in an amount consistent with a capitalized bulk/equipment purchase). Use `HARDWARE` for smaller general equipment/peripherals such as a single keyboard, a monitor, or a docking station in an ordinary expense context. When a reimbursement for keyboards/equipment is large (multi-hundred or thousands of dollars), it is likely a capitalized bulk purchase \u2192 `CAPEX`. Example: \"Reimbursed Maria Khan 2500.27 EUR for keyboards\" \u2192 `CAPEX` (large equipment reimbursement), whereas \"Reimbursed Kenji Chen \u20ac322.49 for keyboards\" \u2192 `HARDWARE` (small peripheral purchase).\n\nIgnore office/location information (e.g., \"[Austin office]\", \"[Madrid office]\") \u2014 it is not part of the output, but it may be used as a hint for date disambiguation (see Rule 2) and never affects the sign of the amount.\n\nOutput only the single pipe-delimited line, with no table, header, or extra text.\n\nExamples:\n- `[Austin office] January 3, 2023: Mr./Ms. Wei Tanaka received $799.80 (consulting).` \u2192 `TANAKA, Wei | 2023-01-03 | 799.80 | SERVICES`\n- `[Denver office] 13 Nov 2023: Ivanova, John received \u20ac5,645.96 (train tickets).` \u2192 `IVANOVA, John | 2023-11-13 | 6210.56 | TRAVEL`\n- `[Boston office] Reimbursed Kenji Chen \u20ac322.49 for keyboards, dated November 25, 2024.` \u2192 `CHEN, Kenji | 2024-11-25 | 354.74 | HARDWARE`\n- `[Paris office] Paid \u00a31,732.28 to Chen, Wei on 20/10/2025 for two monitors.` \u2192 `CHEN, Wei | 2025-10-20 | 2165.35 | HARDWARE`\n- `[Boston office] Reimbursed Fatima di Marco 4601.42 EUR for a laptop, dated 10/06/2024.` \u2192 `DI MARCO, Fatima | 2024-10-06 | 5061.56 | CAPEX`\n- `[Austin office] Reimbursed Mr./Ms. Fatima Garcia 3728.62 USD for logo design, dated January 22, 2025.` \u2192 `GARCIA, Fatima | 2025-01-22 | 3728.62 | CREATIVE`\n- `[Madrid office] 08/07/2025: Mr./Ms. John Murphy received 1837.10 EUR (a rental car).` \u2192 `MURPHY, John | 2025-07-08 | 2020.81 | TRAVEL`\n- `[Denver office] September 3, 2024: Maria Smith received \u20ac3,734.95 (legal advice).` \u2192 `SMITH, Maria | 2024-09-03 | 4108.45 | SERVICES`\n- `[Boston office] 03/22/2025: Sofia Chen received 529.14 GBP (a docking station).` \u2192 `CHEN, Sofia | 2025-03-22 | 661.43 | HARDWARE`\n- `[Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.` \u2192 `TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL`\n- `[Denver office] Reimbursed Maria Khan 2500.27 EUR for keyboards, dated July 23, 2025.` \u2192 `KHAN, Maria | 2025-07-23 | 2750.30 | CAPEX`",
+ "val_scores": [
+  0.0,
+  0.79375,
+  0.9,
+  0.90625,
+  0.9375,
+  0.95625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 313
+}

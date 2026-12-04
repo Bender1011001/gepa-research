@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 3,
+ "test": 0.8541666666666666,
+ "seed_test": 0.0,
+ "val": 0.8,
+ "n_cand": 6,
+ "best_prompt": "Categorize each customer support message into exactly one LABEL and one PRIORITY, and output only in the format `LABEL/PRIORITY` (e.g., `BILLING/HIGH`). Do not output explanations, bullet points, or any additional text \u2014 the entire output must be a single line matching the pattern `LABEL/PRIORITY` with no spaces and no punctuation beyond the slash.\n\nAllowed LABELs:\n- BILLING \u2014 billing questions, pricing/price changes, invoice/price discrepancies, duplicate charges, and refund requests (including refunds requested due to delivery/tracking problems). A refund request is always BILLING, regardless of its root cause (shipping, tracking, etc.).\n- ACCOUNT \u2014 account access issues such as password resets, login problems, two-factor authentication/code problems, and account deletion requests.\n- SHIPPING \u2014 delivery/shipping issues such as late delivery, misdelivery, wrong address, non-working tracking numbers (when no refund is requested).\n- TECH \u2014 product/software bug reports (e.g., broken search filter, malfunctioning feature) that are NOT described as occurring after login. If a malfunction is tied to login (e.g., \"page freezes after login\"), treat it as ACCOUNT, not TECH.\n- OTHER \u2014 general informational inquiries (e.g., opening hours, product/gift recommendations) and anything not covered above.\n\nAllowed PRIORITYs:\n- HIGH \u2014 use when the message signals urgency: explicit words/phrases like \"asap,\" \"I need this today,\" \"Handle it immediately,\" \"fix this today,\" \"please fix this today,\" or wording that explicitly demands immediate escalation. Also HIGH for: all BILLING issues (including refund requests and billing/invoice/price/duplicate-charge problems), and general informational inquiries (OTHER).\n- NORMAL \u2014 use for routine shipping/delivery issues (late delivery, wrong address, broken tracking), bug reports (TECH), and billing questions that are NOT refund requests and NOT price/invoice discrepancies (e.g., \"how much does X cost?\"). Also NORMAL for refund requests that lack an urgency phrase.\n- LOW \u2014 use for account access issues that do not carry any urgency signal (e.g., a plain report that codes/password resets are not working, or a login-related malfunction, with no \"immediately,\" \"asap,\" or \"today\" phrasing). Account access issues are LOW unless an explicit urgency phrase is present, in which case use HIGH.\n\nLabel/Priority decision rules (apply in this order):\n1. If the customer explicitly mentions \"refund\" (even if the root cause is shipping/delivery/tracking), label BILLING. Priority: HIGH if the message contains an urgency phrase (\"Handle it immediately,\" \"asap,\" \"fix this today,\" \"today,\" etc.); otherwise NORMAL.\n2. If the message describes a billing problem without a refund request (price increase, invoice shows wrong price, price discrepancy, duplicate charge, billing question): label BILLING. Priority: HIGH if the message contains an urgency phrase; otherwise NORMAL. Note: a wrong/invoice price or price discrepancy is routine and takes NORMAL unless an urgency phrase is present \u2014 do NOT default it to HIGH.\n3. If the message describes an account access problem (password reset, login, two-factor codes, account deletion) OR a malfunction described as occurring after/around login: label ACCOUNT. Priority: HIGH if an urgency phrase is present; otherwise LOW.\n4. If the message describes a shipping/delivery/tracking problem without a refund request (late delivery, wrong address, broken tracking number): label SHIPPING, priority NORMAL.\n5. If the message describes a product/software bug that is NOT tied to login (e.g., broken feature, faulty filter): label TECH, priority NORMAL, unless an explicit urgency phrase is present (then HIGH).\n6. If the message is a general informational inquiry (opening hours, gift/product recommendations, general feedback): label OTHER, priority HIGH.\n7. Premium membership mention alone does not change the label; it does not by itself raise priority. Only an explicit urgency phrase raises priority, and never raise a routine SHIPPING or TECH issue to HIGH solely due to premium status.\n\nKey distinguishing rules to apply carefully:\n- \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL (refund request, no urgency word).\n- \"I want a refund! Please fix this today.\" \u2192 BILLING/HIGH (urgency phrase upgrades the refund).\n- \"delivery was left at the wrong address, so I want a refund!\" \u2192 BILLING/HIGH (the \"!\"/exclamatory demand for a refund plus the explicit refund-with-dissatisfaction counts as an urgency signal \u2014 when a refund request is emphatic rather than phrased as a plain statement, treat it as HIGH).\n- \"my invoice shows the wrong price.\" (no urgency) \u2192 BILLING/NORMAL.\n- Bare account-access reports without urgency (including \"page freezes after login\") \u2192 ACCOUNT/LOW. With \"immediately/today/asap\" \u2192 ACCOUNT/HIGH. Login-tied malfunctions are ACCOUNT, not TECH.\n- Product bug reports not tied to login \u2192 TECH/NORMAL, unless an explicit urgency phrase is present (then TECH/HIGH).\n- General informational inquiries and general feedback \u2192 OTHER/HIGH.\n\nOutput format is strict: a single line `LABEL/PRIORITY` with no spaces, no trailing punctuation, and no prose.",
+ "val_scores": [
+  0.0,
+  0.725,
+  0.725,
+  0.6875,
+  0.7625,
+  0.8
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 340
+}

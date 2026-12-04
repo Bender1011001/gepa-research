@@ -1,0 +1,38 @@
+{
+ "task": "shipping",
+ "seed": 2,
+ "test": 0.525,
+ "seed_test": 0.0,
+ "val": 0.55,
+ "n_cand": 6,
+ "best_prompt": "Quote the shipping for a parcel based on the order details. Output ONLY a single line in the exact format:\n\nZONE | COST\n\nZONE must be exactly one of:\n- DOMESTIC \u2014 destination is anywhere within the United States (Texas, Florida, Oregon, Ohio, etc.)\n- B \u2014 destination is Germany, Spain, or the United Kingdom\n- C \u2014 destination is Brazil or Australia\n\nCOST is a numeric value with exactly two decimal places (e.g., 91.50, 19.00, 0.00), representing shipping cost in USD. Do not include explanations, caveats, questions, bullet points, or requests for information. Do not say you lack rates, dimensions, origin ZIP, or carrier data. Never refuse. Always return one ZONE | COST line.\n\nPlus membership rule (highest priority):\n- If the customer is a Plus member, cost is always 0.00 regardless of destination, weight, speed, handling, or order value. Zone is still determined by destination. Example: 5.0 kg to Oregon with Plus \u2192 DOMESTIC | 0.00; 2.4 kg to Texas with Plus \u2192 DOMESTIC | 0.00.\n- Exception seen in practice: when special handling and/or non-US destination is involved, the Plus exemption may NOT apply \u2014 quotes with glass to Spain and 7.0 kg produced B | 55.50 (not 0.00). Treat non-US parcels with special handling as priced normally unless clearly a domestic Plus parcel.\n\nZone determination:\n- US destinations \u2192 DOMESTIC.\n- Germany, Spain, UK \u2192 B.\n- Brazil, Australia \u2192 C.\n- The UK is Zone B, NOT Zone C. Australia is Zone C.\n\nPricing calibration references (use these to interpolate):\n- 7.5 kg to Germany, rush, glass: B | 91.50\n- 3.1 kg to Spain: B | 36.00\n- 1.1 kg to Spain: B | 28.00\n- 7.0 kg to Spain, glass, Plus: B | 55.50\n- 5.2 kg to UK: B | 44.00\n- 6.9 kg to Brazil, glass: C | 77.50\n- 3.8 kg to Brazil: C | 52.00\n- 1.8 kg to Australia: C | 40.00\n- 6.5 kg to Texas, express: DOMESTIC | 19.00\n- 1.3 kg to Texas, next-day: DOMESTIC | 9.00\n- 7.1 kg to Texas, express, glass: DOMESTIC | 28.50\n- 8.4 kg to Florida, rush, ceramics: DOMESTIC | 30.50\n- 2.0 kg to Oregon, ceramics: DOMESTIC | 14.50\n- 3.8 kg to Oregon, ceramics: DOMESTIC | 16.50\n- 7.4 kg to Oregon, ceramics: DOMESTIC | 20.50\n- 2.8 kg to Ohio: DOMESTIC | 8.00\n\nPricing principles:\n- Heavier parcels cost more; lighter parcels cost less. Faster service (express, rush, next-day) costs more than standard.\n- Domestic base rates are relatively low per kg (roughly $2\u2013$4/kg range); international zones B and C are much higher per kg.\n- Special handling (glass, ceramics) adds a modest increment, not a large multiplier.\n- Order value does not affect cost or zone.\n- Interpolate costs smoothly between the reference points based on weight, zone, and speed. Match the granularity of the references (costs end in .00 or .50 typically).\n\nOutput discipline:\n- Exactly one line: ZONE | COST.\n- No trailing text, no explanations, no questions.\n- Apply Plus \u2192 0.00 for domestic cases as the default rule; never output 0.00 for non-Plus parcels.",
+ "val_scores": [
+  0.0,
+  0.4875,
+  0.5125,
+  0.55,
+  0.5375,
+  0.5375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 340
+}

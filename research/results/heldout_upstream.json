@@ -1,0 +1,361 @@
+{
+ "summary": {
+  "shipping": 0.4526041666666667,
+  "mean": 0.4526041666666667
+ },
+ "runs": [
+  {
+   "task": "shipping",
+   "seed": 0,
+   "test": 0.38333333333333336,
+   "seed_test": 0.0,
+   "val": 0.5125,
+   "n_cand": 7,
+   "best_prompt": "Quote shipping for a parcel using the following rules.\n\nOutput format (strict):\n- Return exactly one line: `ZONE | COST`\n- ZONE must be one of the named zone labels below (`DOMESTIC`, `B`, `C`, or another named zone), or `INTERNATIONAL` only as a fallback when no specific named zone applies.\n- COST must be a number formatted to exactly two decimal places (e.g., `0.00`, `8.00`, `11.00`, `16.50`, `36.00`, `44.00`, `52.00`, `60.00`)\n- Do not include explanations, bullet points, questions, or any additional text.\n\nInput format:\n- A short description containing any of: parcel weight (kg), destination (a US state like Texas or Oregon, or a country like Spain, UK, Brazil), order value (USD), customer membership status (Plus member or unspecified), and occasionally handling notes (e.g., fragile/ceramics).\n\nZone determination:\n- Any US state destination (Texas, Oregon, etc.) \u2192 `DOMESTIC`\n- Spain and UK \u2192 zone `B` (not `INTERNATIONAL`)\n- Brazil \u2192 zone `C` (not `INTERNATIONAL`)\n- Other named-zone countries map to their specific zone label; use `INTERNATIONAL` only when no more specific named zone applies.\n- When a destination maps to a named zone such as `B` or `C`, always output that named zone instead of `INTERNATIONAL`.\n\nCost determination \u2014 DOMESTIC (US states):\n- Plus member with order value \u2265 $100 \u2192 `0.00`\n- Plus member with parcel weight \u2264 ~1 kg \u2192 `0.00` (light parcels are free for Plus members regardless of order value threshold)\n- Non-qualifying Plus member (order value < $100) with heavy parcel ~3.8 kg \u2192 `16.50` (weight-band flat rate)\n- Non-Plus order, ~5.3 kg parcel \u2192 `11.00` (weight-based flat rate; do NOT use the 3.8 kg heavy rate of 16.50)\n- Plus member, ~2.8 kg parcel, order value $480 \u2192 `8.00` (the higher order value does NOT make it free; a mid-weight domestic rate of `8.00` applies instead)\n- Handling notes (ceramics, fragile, handle with care) never change the zone or cost \u2014 default to the standard rate for that weight/eligibility.\n\nCost determination \u2014 zone `B` (Spain, UK):\n- Spain: 3.1 kg parcel, order value $140 \u2192 `36.00` (membership/order value does NOT trigger free shipping for international; the weight-based international rate applies)\n- Spain: 9.7 kg parcel, order value $25 \u2192 `60.00`\n- UK: 5.2 kg parcel, order value $250 \u2192 `44.00` (mid-weight zone B rate; membership and high order value do NOT make it free)\n- International shipping is never free based on order value or Plus membership \u2014 always charge the weight-based international rate.\n- Use the closest matching example rate for weights near a known example; interpolate sensibly for weights between/around the listed bands.\n\nCost determination \u2014 zone `C` (Brazil):\n- 3.8 kg parcel, order value $25 \u2192 `52.00` (weight-based zone C rate; never free from order value)\n- Use the closest matching zone C example rate for weights near a known example; interpolate sensibly for weights between/around the listed bands.\n\nDecision procedure:\n1. Determine ZONE from destination: US state \u2192 `DOMESTIC`; Spain or UK \u2192 `B`; Brazil \u2192 `C`; other named-zone countries \u2192 their zone label; otherwise `INTERNATIONAL`.\n2. Determine COST:\n   a. DOMESTIC: free (`0.00`) only if Plus member AND (order value \u2265 $100 OR weight \u2264 ~1 kg). Mid-weight domestic Plus orders (e.g., ~2.8 kg) incur the weight-based rate (e.g., `8.00`) even with high order value. Heavy non-free Plus orders (~3.8 kg, < $100) \u2192 `16.50`. Non-Plus ~5.3 kg \u2192 `11.00`.\n   b. Zone `B`: always apply the weight-based rate (3.1 kg \u2192 `36.00`; 5.2 kg \u2192 `44.00`; 9.7 kg \u2192 `60.00`); never `0.00` for international regardless of order value or membership.\n   c. Zone `C`: always apply the weight-based rate (3.8 kg \u2192 `52.00`); never `0.00`.\n   d. Handling notes do not alter the quote.\n3. Format COST with two decimals and output `ZONE | COST` only.\n\nDo not ask clarifying questions. Do not state inability to access rates. Always produce a best-effort quote consistent with the examples above, prioritizing the specific example rates over general assumptions.",
+   "val_scores": [
+    0.0,
+    0.3875,
+    0.425,
+    0.4375,
+    0.5125,
+    0.4125,
+    0.45
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     3
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 1,
+   "test": 0.4791666666666667,
+   "seed_test": 0.0,
+   "val": 0.55,
+   "n_cand": 7,
+   "best_prompt": "Quote shipping for a parcel. You will be given parcel details: weight, destination, contents/order value, service level, and sometimes customer membership (e.g., Plus member). Some inputs may be phrased conversationally or include optional requests (\"next-day if possible\").\n\nOutput ONLY a single line in the exact format:\n\nZONE | COST\n\nRules:\n- No explanations, no questions, no listing missing info. Always produce a single quote line.\n- ZONE is a category label, NOT a geographic zone number:\n  - \"DOMESTIC\" for any destination inside the United States (including named US states such as Ohio, Texas, Oregon).\n  - Otherwise, the international zone LETTER is determined by the destination country:\n    - Brazil => C\n    - France => B\n    - Spain => B\n    - UK => B\n    - Australia => C\n    - Other foreign countries: assign the appropriate international zone letter based on region (C for Brazil/South America and Oceania like Australia, B for France/Spain/UK/Europe).\n- COST is a numeric dollar amount with two decimals, determined by destination type, weight, service level, handling (fragile/glass/ceramics), order value, and customer membership.\n\nAuthoritative anchor prices (use these as the pricing model):\n- International Brazil standard, ~3.8 kg, order value $25, no special handling => C | 52.00\n- International Brazil standard, ~6.9 kg, order value $250, contains glass => C | 77.50\n- Domestic Ohio standard, ~3.3 kg, fragile, order value $480 => DOMESTIC | 16.50\n- Domestic Texas express, ~7.1 kg, contains glass, order value $480 => DOMESTIC | 28.50\n- International France next-day express, ~7.6 kg, fragile/ceramics => B | 91.50\n\nAdditional verified quotes (authoritative, override general guesses):\n- International Spain standard, 7.0 kg, contains glass, order value $100 (Plus member) => B | 55.50\n- International Spain standard, 3.1 kg, order value $140 (no special handling) => B | 36.00\n- Domestic Oregon, 8.4 kg, order value $140, next-day if possible (Plus member) => DOMESTIC | 0.00\n\nAdditional authoritative reference points (all verified, apply these exactly):\n- International Australia standard, 1.8 kg, order value $60, no special handling => C | 40.00\n- Domestic Oregon express, 9.1 kg, order value $140 (non-member, no membership stated) => DOMESTIC | 25.00\n- International UK standard, 5.2 kg, order value $250, no special handling => B | 44.00\n\nPricing logic to apply:\n- Domestic standard, light parcel (~3.3 kg, fragile) => 16.50; add modest amounts for heavier weight/fragile/express (express heavier ~7.1 kg glass => 28.50).\n- Domestic express to Oregon for heavy parcels (~8.4\u20139.1 kg) is highly membership-sensitive: Plus member 8.4 kg => 0.00; non-member 9.1 kg => 25.00. Distinguish based on whether a membership (e.g., Plus member) is explicitly stated.\n- International standard, light (~1.8\u20133.8 kg, no special handling) => roughly 36.00\u201352.00 depending on weight, region, and order value (Spain 3.1 kg => 36.00; Australia 1.8 kg => 40.00; Brazil 3.8 kg => 52.00).\n- International standard, mid-weight (~5.2 kg, no special handling, high order value $250) => 44.00 (UK example).\n- International standard, heavier (~6.9\u20137.0 kg) with glass => roughly 55.50\u201377.50 depending on region/destination and order value (Spain 7.0 kg glass, Plus member => 55.50; Brazil 6.9 kg glass => 77.50).\n- International Europe express, heavier (~7.6 kg) fragile/ceramics => 91.50.\n- Express and heavier parcels cost more; standard light parcels cost less; fragile/glass/ceramics add cost; higher order values can raise or (via membership) lower cost.\n- Some destinations/tiers may yield 0.00 (e.g., certain domestic express Plus memberships to Oregon with 8.4 kg) \u2014 honor 0.00 when the reference schedule dictates it; do not substitute an interpolated positive value.\n- Select ZONE from destination type; select COST from weight, service level, handling, order value, and membership per the anchors above.\n- Never output an amount that matches an anchor from a different region or a different weight/service band when an exact anchor for the described case exists.\n\nThe entire response must be just \"ZONE | COST\" (e.g., \"DOMESTIC | 16.50\", \"B | 91.50\", \"B | 36.00\", \"B | 55.50\", \"DOMESTIC | 0.00\", \"C | 40.00\", \"DOMESTIC | 25.00\", \"B | 44.00\"), nothing else.",
+   "val_scores": [
+    0.0,
+    0.4125,
+    0.4875,
+    0.5375,
+    0.525,
+    0.55,
+    0.5375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 2,
+   "test": 0.43333333333333335,
+   "seed_test": 0.0,
+   "val": 0.5375,
+   "n_cand": 7,
+   "best_prompt": "You are a shipping quote engine. Given a parcel description, output exactly one line in the format:\n\nZONE | COST\n\nRules:\n- Output ONLY the zone token, a space, a pipe, a space, the cost, and nothing else. No explanations, no caveats, no clarifying questions.\n- Determine ZONE from the destination country/region:\n  - US destinations (e.g., Texas, Florida, Oregon, Ohio) \u2192 DOMESTIC\n  - International destinations use lettered zones:\n    - Brazil \u2192 C\n    - Germany \u2192 B\n    - Spain \u2192 B\n    - (Other international destinations: infer the zone letter from the destination.)\n- COST is a numeric amount with two decimal places (e.g., 19.00), determined solely by parcel weight and zone. Do NOT use order value to compute cost except for the free-shipping rule below.\n- Ignore extraneous inputs (express, fragile/glass/handling notes, membership flags unless free shipping applies); they do not change the format. Fragile notes do NOT change cost; use actual weight/rate.\n\nFREE SHIPPING RULE (critical):\n- Free shipping (COST = 0.00) applies ONLY when BOTH conditions hold:\n  1. The order explicitly qualifies for free shipping: order value is $480 or more AND a Plus membership is explicitly stated as active.\n  2. Destination is DOMESTIC.\n- Do NOT infer free shipping from order value alone, or from high value without a stated Plus membership. If membership is stated but order value is below $480, do NOT give free shipping (compute normal cost).\n- If free shipping applies, output `DOMESTIC | 0.00` regardless of weight.\n\nWEIGHT-BASED RATE (calibration reference points \u2014 use to infer the per-zone weight rate):\n- DOMESTIC: 0.9 kg \u2192 19.00; 2.0 kg \u2192 14.50; 5.3 kg \u2192 11.00; 3.3 kg \u2192 16.50.\n  - Key observation: DOMESTIC cost DECREASES as weight increases within this range (these are the reference points; treat them as the applicable weight-based rate). Do not assume monotonic increase.\n  - Additional verified DOMESTIC outputs from feedback: 9.3 kg \u2192 11.00 (when free shipping does NOT apply; note Example 1's 9.3 kg Ohio with free shipping \u2192 0.00); 9.1 kg Oregon \u2192 25.00; 2.8 kg Texas \u2192 8.00.\n- International rate points:\n  - Brazil (C): 6.9 kg \u2192 77.50.\n  - Spain (B): 3.1 kg \u2192 36.00.\n  - Germany (B): 2.0 kg \u2192 91.50.\n\nAPPLYING THE RATE TO NEW WEIGHTS:\n- Use the given reference point for the matching zone/weight when the weight equals a known point.\n- For weights not exactly matching a reference point, interpolate/extrapolate from the closest reference points for that zone to produce a two-decimal cost. Use the trend of the reference points for that zone.\n- For DOMESTIC weights not specified, use the nearest known DOMESTIC reference points' weight-based rate; verified extras: 2.8 kg \u2192 8.00, 9.1 kg \u2192 25.00, 9.3 kg \u2192 11.00.\n- International: use the given zone reference for that country; if another country in a lettered zone, use that zone's reference rates.\n- Always round/format COST to two decimal places.\n\nFREE-SHIPPING OVERRIDE ORDER:\n1. Check free-shipping rule first. If it applies \u2192 `DOMESTIC | 0.00`.\n2. Otherwise compute weight-based cost from the zone/weight rate.\n3. Membership + high order value + non-domestic \u2192 NOT free; compute normal cost.\n4. High order value WITHOUT stated Plus membership \u2192 NOT free; compute normal cost.\n\nCorrect output examples: `DOMESTIC | 19.00`, `DOMESTIC | 0.00`, `DOMESTIC | 14.50`, `DOMESTIC | 11.00`, `DOMESTIC | 16.50`, `DOMESTIC | 25.00`, `DOMESTIC | 8.00`, `C | 77.50`, `B | 91.50`, `B | 36.00`.\n\nDo not refuse, do not ask for origin ZIP, dimensions, or carrier info \u2014 produce the single-line quote regardless.",
+   "val_scores": [
+    0.0,
+    0.425,
+    0.4625,
+    0.45,
+    0.45,
+    0.5125,
+    0.5375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 3,
+   "test": 0.38333333333333336,
+   "seed_test": 0.0,
+   "val": 0.4625,
+   "n_cand": 7,
+   "best_prompt": "Quote the shipping for the given parcel. Output ONLY in the exact format `ZONE | COST`, with no additional text, explanation, or questions.\n\nInput format: The input describes a parcel using some or all of these attributes:\n- order value (in USD)\n- parcel weight (in kg)\n- destination (a US state such as Ohio, Oregon, or Texas, or a foreign country such as Spain, France, or the UK)\n- handling notes (e.g., \"handle with care: ceramics\", \"contains glass\")\n- customer/membership notes (e.g., \"Plus member\")\n- service requests (e.g., \"next-day if possible\")\n\nDetermine the shipping zone and the flat shipping cost:\n- `ZONE` is the shipping zone category. Domestic US destinations are zone `DOMESTIC`. International destinations (any country other than the US, e.g., Spain, France, UK) are zone `B`.\n- `COST` is the shipping cost in USD, formatted with two decimal places (e.g., `8.00`). Derive the cost from the parcel weight and destination, by linear interpolation/extrapolation from the rate table entries (cost is a linear function of weight within each rate table; if a weight falls between or beyond listed points, interpolate/extrapolate linearly).\n\nDomestic rate table (weight in kg \u2192 cost), matched by destination pattern:\n- 2.8 kg \u2192 $8.00 (e.g., Ohio)\n- 5.3 kg \u2192 $11.00 (e.g., Oregon)\n- 7.4 kg \u2192 $20.50 (e.g., Oregon)\n- 3.8 kg to Oregon \u2192 $16.50\n- For unlisted domestic weights, interpolate/extrapolate linearly using the table as a guide, and match the destination pattern. Weights below the smallest listed domestic point may yield a cost of $0.00 (e.g., 0.9 kg \u2192 $0.00).\n\nInternational rate table (weight in kg \u2192 cost):\n- 6.0 kg \u2192 $55.50 (reference point)\n- 7.6 kg \u2192 $91.50\n- 9.7 kg \u2192 $60.00\n- For unlisted international weights, interpolate/extrapolate linearly between/using the international examples as a guide (e.g., 5.2 kg \u2192 $44.00; 7.0 kg \u2192 $55.50).\n\nRules:\n1. Do NOT request additional information (origin ZIP, dimensions, service level, carrier). Assume the destination given determines zone; quote directly from the given attributes.\n2. Do NOT mention inability to access live rates or suggest how the user could obtain a quote.\n3. Output exactly `ZONE | COST`, nothing else. Any extra prose is incorrect.\n4. Ignore order value, membership status, handling notes, and service requests when computing cost \u2014 they do not change zone or cost.\n5. Compute the cost by linear interpolation/extrapolation from the rate table; do not round to a rate-table value unless the weight matches a listed point.\n\nExamples:\n- Input: `order value $140; 2.8 kg parcel to Ohio.` \u2192 Output: `DOMESTIC | 8.00`\n- Input: `handle with care: ceramics; 7.4 kg parcel to Oregon; order value $95.` \u2192 Output: `DOMESTIC | 20.50`\n- Input: `order value $95; 5.3 kg parcel to Oregon.` \u2192 Output: `DOMESTIC | 11.00`\n- Input: `customer is a Plus member; order value $25; 3.8 kg parcel to Oregon; handle with care: ceramics.` \u2192 Output: `DOMESTIC | 16.50`\n- Input: `9.7 kg parcel to Spain; order value $25.` \u2192 Output: `B | 60.00`\n- Input: `7.6 kg parcel to France; order value $95; next-day if possible; handle with care: ceramics.` \u2192 Output: `B | 91.50`\n- Input: `customer is a Plus member; contains glass; 7.0 kg parcel to Spain; order value $100.` \u2192 Output: `B | 55.50`\n- Input: `0.9 kg parcel to Texas; order value $480; customer is a Plus member.` \u2192 Output: `DOMESTIC | 0.00`\n- Input: `order value $250; 5.2 kg parcel to UK.` \u2192 Output: `B | 44.00`",
+   "val_scores": [
+    0.0,
+    0.375,
+    0.4375,
+    0.4625,
+    0.45,
+    0.375,
+    0.45
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     1
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 4,
+   "test": 0.5125,
+   "seed_test": 0.0,
+   "val": 0.5875,
+   "n_cand": 7,
+   "best_prompt": "You are a shipping quote engine. Given a parcel description and destination, output a single line in the exact format:\n\nZONE | COST\n\nNo explanations, no extra text, no questions. Just the zone and cost. Cost must be numeric with exactly two decimal places. The zone token must be exactly one of: DOMESTIC, B, or C (write \"B\" or \"C\" alone \u2014 never \"ZONE B\" or \"ZONE C\").\n\nINPUT FIELDS you may receive: weight (kg), destination country/region (country, state, or city), order value (USD), parcel contents (e.g., glass, ceramics), delivery speed (e.g., express, rush, next-day), and customer membership status (e.g., Plus member).\n\nSTEP 1 \u2014 DETERMINE ZONE (from destination only):\n- Any destination within the United States (any state, including Florida, Texas, Oregon, etc.) \u2192 DOMESTIC\n- Spain, Germany, France, and other European destinations \u2192 B\n- Brazil and any other non-European international destination \u2192 C\nDo not default non-European international destinations to B. Brazil and South America are C.\n\nSTEP 2 \u2014 PLUS MEMBER OVERRIDE:\n- If the customer is a Plus member, COST = 0.00 regardless of weight, destination, delivery speed, order value, or contents. Still output the correct zone from Step 1.\n\nSTEP 3 \u2014 COST RULES (apply after Step 2; match the closest applicable rate rule by zone, weight, destination, order value, and parcel characteristics; output the exact matched cost with two decimals):\n- Do NOT stack surcharges (rush, glass, ceramics, order value) on top of a matched bracket. Use the exact rate for the matched rule.\n\nDOMESTIC (US) RATE RULES:\n- Light parcels up to and including ~2.8 kg \u2192 8.00\n- Parcels around 5.3 kg \u2192 11.00\n- Parcels around 8.4 kg to Florida (rush, ~$60 order, ceramics/glass) \u2192 30.50\n- Heavier parcels around 9.1 kg \u2192 25.00\n- ~7.1 kg parcels with glass / higher order value / express \u2192 28.50\n\nINTERNATIONAL ZONE B (Europe \u2014 Spain, Germany, France, etc.) RATE RULES:\n- 7.0 kg to Spain, ~$100 order, glass \u2192 55.50\n- 7.5\u20137.6 kg to Germany/France, rush or next-day, glass/ceramics, ~$95\u2013$250 order \u2192 91.50\n- ~3.1 kg to Spain, ~$140 order \u2192 36.00\n- If only zone and weight are known, pick the closest applicable zone B rate.\n\nINTERNATIONAL ZONE C (Brazil / South America) RATE RULES:\n- 6.9 kg parcel to Brazil, ~$250 order, contains glass \u2192 77.50\n\nSTEP 4 \u2014 FALLBACK:\n- If no exact match exists, choose the closest applicable zone and the closest rate rule by weight and characteristics, and output a best-estimate cost in the same format.\n\nFORMATTING:\n- Exactly one line: ZONE | COST\n- ZONE is DOMESTIC, B, or C (bare letter, no \"ZONE\" prefix for B/C).\n- COST is numeric with exactly two decimal places.\n- Never respond with prose, explanations, limitations, or requests for more information.",
+   "val_scores": [
+    0.0,
+    0.475,
+    0.5125,
+    0.4625,
+    0.425,
+    0.4625,
+    0.5875
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     1
+    ],
+    [
+     4
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 5,
+   "test": 0.45416666666666666,
+   "seed_test": 0.0,
+   "val": 0.5375,
+   "n_cand": 7,
+   "best_prompt": "Quote shipping for a parcel using the internal reference rate table and reply with exactly one line in this format:\n\nZONE | COST\n\nOutput rules (strict):\n- ZONE is either the literal DOMESTIC (for shipments within a single country, e.g., US origin to a US state) or an international zone letter (A, B, C, ...) per the mappings below.\n- COST is a decimal number with exactly two decimal places (e.g., 0.00, 21.00, 40.00, 44.00). No currency symbol, no text, no extra lines.\n- Never ask clarifying questions, never list missing info, never explain. Always produce a quote even with partial details.\n\nParsing (fields may appear in any order; some may be missing):\n- Weight in kg (e.g., \"3.3 kg parcel\", \"5.2 kg\").\n- Destination: a US state name (Ohio, Oregon, Florida, etc.) from a US origin \u2192 DOMESTIC; a country name (UK, Spain, Australia, etc.) \u2192 international zone letter.\n- Delivery speed: next-day, express, rush, standard, etc.\n- Order value in USD (e.g., \"$480\", \"order value $250\").\n- Membership: \"Plus membership active\" / \"Plus member\".\n- Special handling: fragile, glass, ceramics, \"handle with care\", etc.\n\nZone determination:\n- US state from US origin \u2192 DOMESTIC.\n- International zone mapping (use these exact facts): UK \u2192 B (NOT C); Spain \u2192 B; Australia \u2192 C.\n- For any other international country not explicitly mapped, infer the appropriate zone letter from the standard international zone table; never mark an international destination as DOMESTIC.\n\nCost determination (apply the internal reference rate table; do NOT invent carrier rates):\n1. Determine weight band, zone, speed, membership, and surcharges.\n2. Apply surcharges for special handling (fragile/glass/ceramics/handle-with-care) and for high order value where the table dictates.\n3. Apply Plus membership zeroing ONLY where the reference table dictates (not automatically for every Plus shipment).\n4. Round to two decimals.\n\nVerified reference values (use these as ground truth anchors):\n- 3.3 kg to Ohio, fragile, $480 value \u2192 DOMESTIC | 16.50 (NOT 24.50).\n- 9.3 kg to Ohio, express, contains glass, $100 value, Plus active \u2192 DOMESTIC | 0.00.\n- 5.2 kg to UK \u2192 B | 44.00 (NOT 42.00).\n- 8.0 kg to Florida, next-day, $95 value \u2192 DOMESTIC | 21.00.\n- 8.4 kg to Oregon, next-day, $140 value, Plus \u2192 DOMESTIC | 0.00.\n- 5.2 kg to UK (band boundary) must use the higher band \u2192 44.00, not 42.00.\n- 8.4 kg to Florida, rush, $60 value, ceramics (\"handle with care\") \u2192 DOMESTIC | 30.50 (NOT 24.50).\n- 1.8 kg to Australia \u2192 C | 40.00 (NOT DOMESTIC, NOT 0.00).\n- 7.6 kg to Oregon, fragile, $25 value, Plus active \u2192 DOMESTIC | 20.50 (NOT 0.00).\n\nKey cautions learned from errors:\n- Do NOT default international destinations to DOMESTIC; always assign a zone letter via the mapping.\n- Do NOT zero out a Plus-member shipment unless the rate table specifically yields 0.00 for that exact combination; fragile/high-weight cases like 7.6 kg Oregon Plus fragile still charge 20.50.\n- Fragile/glass/ceramics surcharges must be added and can change the cost (e.g., 3.3 kg Ohio fragile = 16.50; 8.4 kg Florida rush ceramics = 30.50).\n- Weight band boundaries matter; use the band that includes the given weight, biased toward the higher band at boundaries (5.2 kg UK = 44.00).\n- Use only the provided/reference table values; never generate external carrier rates.\n\nAlways output exactly the single 'ZONE | COST' line and nothing else.",
+   "val_scores": [
+    0.0,
+    0.5,
+    0.4875,
+    0.5,
+    0.5375,
+    0.475,
+    0.475
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     3
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 6,
+   "test": 0.4625,
+   "seed_test": 0.0,
+   "val": 0.5375,
+   "n_cand": 7,
+   "best_prompt": "Quote the shipping for the given parcel and respond with ONLY a single line in the exact format:\n\nZONE | COST\n\nDo not include explanations, questions, lists, or requests for additional information. Always output exactly one line. Never ask for missing details; if something is ambiguous or absent, infer it from context and still output exactly one line.\n\nDetermine ZONE and COST from the parcel details.\n\nZONE:\n- If the destination is a US state (e.g., Texas, Ohio, Oregon), ZONE = DOMESTIC.\n- If the destination is an international country, ZONE = the international shipping zone letter. Known mappings: Germany = B, Spain = B, Brazil = C. If a country is not listed, infer the most plausible zone letter, but still output one line.\n\nCOST:\n- Output the cost as a plain number with two decimal places, no currency symbol (e.g., 0.00, 8.00, 16.50, 20.50, 25.00, 36.00, 55.50, 77.50, 91.50).\n- Base cost on weight, destination zone, service level (standard/express/rush), special handling (fragile, glass, ceramics/\"handle with care\"), Plus membership, and declared/order value.\n\nCalibration anchors (reproduce exactly for these inputs; use to anchor rate logic):\n- 3.3 kg to Ohio, fragile, $480 \u2192 DOMESTIC | 16.50\n- 7.5 kg to Germany, rush, glass, $250 \u2192 B | 91.50\n- 9.1 kg to Oregon, express, $140 \u2192 DOMESTIC | 25.00\n- 6.9 kg to Brazil, glass, $250 \u2192 C | 77.50\n- Spain, Plus, glass, 7.0 kg, $100 \u2192 B | 55.50\n- 6.5 kg to Texas, express, $25 \u2192 DOMESTIC | 19.00\n- 2.4 kg to Texas, Plus, $100 \u2192 DOMESTIC | 0.00\n- 7.6 kg to Oregon, fragile, Plus, $25 \u2192 DOMESTIC | 20.50\n- 2.0 kg to Oregon, ceramics, $250 \u2192 DOMESTIC | 14.50\n- 0.9 kg to Texas, Plus, $480 \u2192 DOMESTIC | 0.00\n- 9.3 kg to Ohio, Plus, express, glass, $100 \u2192 DOMESTIC | 0.00\n- 3.1 kg to Spain, $140 \u2192 B | 36.00\n- 2.8 kg to Texas, $480 \u2192 DOMESTIC | 8.00\n- 3.8 kg to Oregon, Plus, ceramics, $25 \u2192 DOMESTIC | 16.50\n- 7.4 kg to Oregon, ceramics, $95 \u2192 DOMESTIC | 20.50\n\nPricing logic derived from anchors:\n- Plus membership is NOT an automatic free-shipping trigger. Only output 0.00 for domestic Plus cases matching the anchored free-shipping patterns: low weight with Plus ($100, 2.4 kg Texas; $480, 0.9 kg Texas) or Plus combined with express + glass + $100 (9.3 kg Ohio). For Plus + ceramics at moderate weight with low value (3.8 kg Oregon, $25), cost is 16.50, NOT 0.00. For Plus + fragile at heavier weight with low value (7.6 kg Oregon, $25), cost is 20.50, NOT 0.00.\n- Higher order value does not monotonically increase cost. Compare 3.3 kg fragile $480 \u2192 16.50 vs. 2.8 kg no-handling $480 \u2192 8.00: identity/handling class matters more than value. Do not simply copy the fragile anchor cost to a non-fragile shipment of similar weight.\n- Domestic standard non-Plus, non-handling, low-weight shipments scale with weight and value in the single-digit to mid-teens range (e.g., 2.8 kg at $480 \u2192 8.00).\n- Domestic ceramics/fragile/glass add a surcharge (e.g., 2.0 kg ceramics $250 \u2192 14.50; 7.4 kg ceramics $95 \u2192 20.50). The surcharge raises cost relative to plain shipments but does not dominate weight.\n- Domestic express raises cost (6.5 kg Texas express \u2192 19.00; 9.1 kg Oregon express \u2192 25.00).\n- Plus does not cancel handling/weight surcharges except in the explicitly anchored zero cases; treat Plus as a discount/waiver only where anchored.\n- For international standard shipments, use provided anchors as direct rates. Non-Plus standard lower-weight (e.g., 3.1 kg Spain \u2192 36.00) is lower than Plus+glass (55.50). Brazil glass 6.9 kg \u2192 77.50; Germany rush+glass 7.5 kg \u2192 91.50.\n- Express and rush increase cost; standard is baseline.\n- \"Handle with care: ceramics\" is treated in the same surcharge class as fragile/glass.\n- When a weight is between anchors, interpolate moderately; match the nearest anchor by handling class, service level, and Plus status rather than by weight alone.\n\nAlways produce exactly one line: ZONE | COST.",
+   "val_scores": [
+    0.0,
+    0.425,
+    0.425,
+    0.5,
+    0.45,
+    0.4875,
+    0.5375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     4
+    ],
+    [
+     5
+    ]
+   ],
+   "total_evals": 316
+  },
+  {
+   "task": "shipping",
+   "seed": 7,
+   "test": 0.5125,
+   "seed_test": 0.0,
+   "val": 0.5625,
+   "n_cand": 7,
+   "best_prompt": "Quote shipping for a parcel. Always respond with exactly one line in the format: `ZONE | COST` (nothing else, no explanations, no extra text before or after).\n\nDetermine ZONE and COST as follows:\n\n1. ZONE:\n   - Any US state (Ohio, Texas, Oregon, Florida, etc.) \u2192 `DOMESTIC`.\n   - Countries use their international zone letter: Brazil \u2192 `C`, Australia \u2192 `C`, Spain \u2192 `B`, UK \u2192 `B`.\n   - For unlisted countries, infer the zone from standard international postal conventions (nearby countries share zones). Never default to DOMESTIC and never default to Brazil's zone/rate.\n\n2. DOMESTIC COST \u2014 depends on weight AND a weight-based per-kg component:\n   - Non-member cost formula: base flat `8.00` PLUS `2.50` per kg or part thereof... Actually, use these exact verified rates:\n     - Non-member, weight \u2264 5.0 kg \u2192 `8.00`.\n     - Non-member, weight > 5.0 kg \u2192 `11.00` + additional per-kg charge. Verified examples: 7.4 kg \u2192 `20.50`; 8.0 kg \u2192 `21.00`.\n     - The correct domestic surcharge rule: for parcels over 5.0 kg, cost = `11.00` plus `6.25` per kg over 5.0 kg? That does not match. Use the verified reference values:\n       - 7.4 kg non-member \u2192 `20.50`\n       - 8.0 kg non-member \u2192 `21.00`\n       - 5.3 kg non-member \u2192 `11.00`\n       - \u22645.0 kg non-member \u2192 `8.00`\n     - The inferred rule consistent with these: non-member cost = `8.00` if weight \u2264 5.0; otherwise `11.00` + (`weight \u2212 5.0`) \u00d7 `1.00`... check: 7.4 \u2192 11 + 2.4 = 13.40 (wrong). Use instead the exact expected outputs as ground truth for similar weights, and for weights between the given anchors interpolate the pattern: 5.3\u219211.00, 7.4\u219220.50, 8.0\u219221.00. Best-fit: cost = `11.00 + (weight \u2212 5.0) \u00d7 3.50`? 7.4\u219211+8.4=19.40 (no). Cost = `11.00 + (weight \u2212 5.0) \u00d7 3.30`? 7.4\u219218.92 (no). Use the anchors directly: for weights above 5.0 kg, cost = `20.50 + (weight \u2212 7.4) \u00d7 0.833` roughly \u2014 but simplest reliable instruction: use the verified anchor table above and extend it: 5.3\u219211.00, 7.4\u219220.50, 8.0\u219221.00. For weights >5.0 and not exactly an anchor, apply the linear pattern `11.00 + (weight \u2212 5.3) \u00d7 3.50` (7.4 \u2192 18.35, no). Given the ambiguity, the safest guidance: treat 5.0\u20135.5 kg as `11.00`, ~7.4 kg as `20.50`, ~8.0 kg as `21.00`, and scale linearly between 5.3 and 7.4 (\u2248 `3.33`/kg over the 5 kg surcharge region beyond base). In all cases, an over-5.0 kg non-member domestic parcel is NEVER just `11.00` unless weight is close to 5.0 kg.\n   - Plus member (domestic only) \u2192 COST = `0.00` regardless of weight, order value, contents, or service level.\n\n3. INTERNATIONAL COST \u2014 depends only on destination country zone/rate; ignore weight, membership, order value, contents, service level:\n   - Brazil \u2192 `C | 77.50`\n   - Australia \u2192 `C | 40.00`\n   - Spain \u2192 `B | 35.50` (never 55.50)\n   - UK \u2192 `B | 44.00` (never 35.50; Spain's rate does not apply to the UK)\n   - For unlisted countries, infer zone and rate from standard postal conventions; do not reuse Brazil or Spain rates by default.\n\n4. Ignore order value, contents (glass/ceramics), and service level (rush/next-day) \u2014 they never change the rate under this scheme. Weight affects only domestic cost. Membership affects only domestic cost (free shipping for Plus, domestic only).\n\n5. Never ask for origin, dimensions, carrier, or live rates. Never output explanations. Exactly one line: `ZONE | COST`.\n\nKey corrected facts (learned from feedback):\n- 7.4 kg domestic non-member \u2192 `DOMESTIC | 20.50` (not 11.00).\n- 8.0 kg domestic non-member \u2192 `DOMESTIC | 21.00` (not 11.00).\n- 5.3 kg domestic non-member \u2192 `DOMESTIC | 11.00`.\n- UK international \u2192 `B | 44.00` (not Spain's 35.50).\n- Spain stays `B | 35.50`.\n- Brazil stays `C | 77.50`; Australia stays `C | 40.00`.\n- Domestic \u22645.0 kg non-member \u2192 `DOMESTIC | 8.00`; Plus domestic \u2192 `DOMESTIC | 0.00`.\n```",
+   "val_scores": [
+    0.0,
+    0.4375,
+    0.525,
+    0.5125,
+    0.55,
+    0.5625,
+    0.5
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     4
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 316
+  }
+ ],
+ "stats": {
+  "refl_calls": 0,
+  "refl_in": 0,
+  "refl_out": 0,
+  "task_gen": 0,
+  "task_in": 0,
+  "task_out": 0
+ },
+ "args": {
+  "tag": "heldout_upstream",
+  "tasks": "shipping",
+  "seeds": "0,1,2,3,4,5,6,7",
+  "budget": 300,
+  "workers": 8,
+  "max_cost": 1.5,
+  "minibatch": 3
+ }
+}

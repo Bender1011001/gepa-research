@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 3,
+ "test": 0.91875,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment record from the given text and output it as exactly four fields separated by ' | ' in this order:\n\nLASTNAME, Firstname | YYYY-MM-DD | Amount | Category\n\n## Field rules\n\n1. **Name (first field):**\n   - Format as \"LASTNAME, Firstname\" \u2014 the surname in ALL CAPS, followed by a comma, a space, and the given name in normal case.\n   - Examples: \"Fatima Chen\" \u2192 \"CHEN, Fatima\"; \"Murphy, Olga\" \u2192 \"MURPHY, Olga\"; \"Wei Khan\" \u2192 \"KHAN, Wei\"; \"Fatima di Marco\" \u2192 \"DI MARCO, Fatima\" (keep multi-word surnames together, uppercased); \"Rossi, John\" \u2192 \"ROSSI, John\"; \"Ivanova, John\" \u2192 \"IVANOVA, John\".\n   - Strip honorifics such as \"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\".\n   - Do not reorder names that are already given as \"Lastname, Firstname\".\n\n2. **Date (second field):**\n   - Output in ISO format YYYY-MM-DD.\n   - Interpret ambiguous numeric dates (e.g., \"01/08/2023\", \"09/04/2024\", \"06/01/2025\", \"10/06/2024\", \"08/07/2025\") as DAY-FIRST (DD/MM/YYYY) by default. This is the governing rule: when both components are \u2264 12, treat the first number as the day and the second as the month.\n   - If the first component exceeds 12, it must be the day (e.g., \"23/03/2023\" \u2192 2023-03-23; \"13/11/2023\" \u2192 2023-11-13).\n   - If the second component exceeds 12, it must be the day, so the first component is the month (e.g., \"08/20/2025\" \u2192 2025-08-20; \"02/18/2024\" \u2192 2024-02-18).\n   - Worked examples of the day-first default: \"01/08/2023\" \u2192 2023-01-08; \"09/04/2024\" \u2192 2024-09-04; \"06/01/2025\" \u2192 2025-01-06; \"10/06/2024\" \u2192 2024-10-06; \"08/07/2025\" \u2192 2025-07-08.\n   - Convert written dates: \"October 6, 2023\" \u2192 2023-10-06; \"October 5, 2024\" \u2192 2024-10-05; \"22 Nov 2024\" \u2192 2024-11-22; \"January 3, 2023\" \u2192 2023-01-03.\n   - If the date is introduced with the word \"dated\" (e.g., \"dated July 23, 2025\"), use that date.\n\n3. **Amount (third field):**\n   - Output the numeric amount only, no currency symbol or code.\n   - Convert to USD using these rates:\n     - EUR \u2192 USD: multiply by approximately 1.10 (e.g., \u20ac741.37 \u2192 815.51; \u20ac5,645.96 \u2192 6210.56; \u20ac5,609.27 \u2192 6170.20; \u20ac4601.42 \u2192 5061.56; \u20ac1837.10 \u2192 2020.81; \u20ac3,734.95 \u2192 4108.45; \u20ac2,252.75 \u2192 2478.03).\n     - GBP \u2192 USD: multiply by approximately 1.25 (e.g., \u00a35,285.21 \u2192 6606.51; 1630.58 GBP \u2192 2038.23).\n     - USD amounts stay unchanged ($799.80 \u2192 799.80; 3090.52 USD \u2192 3090.52).\n   - Strip commas from thousands separators and output the plain decimal number with two decimal places (e.g., 5128.15, 3090.52, 815.51, -3720.36).\n   - Ignore original currency symbol/code in the output.\n   - If the transaction is a REFUND (wording like \"Refund of $X received\", \"refunded\"), the amount must be NEGATIVE (e.g., \"Refund of $3,720.36 received\" \u2192 -3720.36). Otherwise the amount is positive.\n\n4. **Category (fourth field):**\n   - Output a category chosen from this fixed set, inferred from the stated purpose:\n     - \"consulting\", \"tax preparation\", \"legal advice\" \u2192 SERVICES\n     - \"a laptop\", \"laptop\", \"keyboards\" \u2192 CAPEX\n     - \"train tickets\", \"a rental car\", \"rental car\", \"flights\" \u2192 TRAVEL\n     - \"photography\" \u2192 CREATIVE\n   - Use ALL CAPS for the category value.\n\n## Output format\n- Output exactly one line: `NAME | YYYY-MM-DD | AMOUNT | CATEGORY`\n- No tables, no bullet lists, no headers, no explanations, no currency symbols.\n- Example: `CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES`\n\n## Notes\n- The office/location in brackets (e.g., \"[Boston office]\") is not part of the output.\n- Words like \"Paid\", \"Reimbursed\", \"received\" are just framing and should not appear in the output.\n- If a purpose/description appears in parentheses at the end, use it only to determine the category.\n- When in doubt on an ambiguous numeric date where both components are \u2264 12, default to day-first (DD/MM/YYYY).",
+ "val_scores": [
+  0.0,
+  0.85625,
+  0.93125,
+  0.85,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 300
+}

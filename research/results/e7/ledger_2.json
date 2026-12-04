@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.9270833333333334,
+ "seed_test": 0.0,
+ "val": 0.91875,
+ "n_cand": 5,
+ "best_prompt": "Extract one payment record from the text and output a single line with exactly 4 fields separated by \" | \" (space-pipe-space), in this fixed order:\n\nSURNAME, Firstname | YYYY-MM-DD | amount | CATEGORY\n\n1. NAME (field 1)\n   - Output \"SURNAME, Firstname\": surname in ALL CAPS, comma, space, first name with only its initial letter capitalized.\n   - Determine order from the text: \"Olga Tanaka\" \u2192 \"TANAKA, Olga\"; \"Chen, Wei\" (surname-first) \u2192 \"CHEN, Wei\".\n   - Preserve multi-word surnames in full and in ALL CAPS: \"di Marco, Kenji\" \u2192 \"DI MARCO, Kenji\"; \"Fatima di Marco\" \u2192 \"DI MARCO, Fatima\". Never drop a surname particle (di, da, de, van, von, etc.) \u2014 the entire surname before the comma (or the entire trailing surname in first-name-first order) is output, uppercased.\n   - Strip titles \"Mr./Ms.\".\n\n2. DATE (field 2) \u2014 ISO YYYY-MM-DD.\n   - Month-name dates: \"22 Nov 2024\" \u2192 2024-11-22; \"October 19, 2025\" \u2192 2025-10-19; \"July 9, 2023\" \u2192 2023-07-09.\n   - Slash dates are US month-first MM/DD/YYYY: \"08/20/2025\" \u2192 2025-08-20; \"10/16/2023\" \u2192 2023-10-16; \"11/16/2024\" \u2192 2024-11-16; \"07/10/2024\" \u2192 2024-07-10; \"09/08/2024\" \u2192 2024-09-08.\n   - Dash dates are day-first DD/MM/YYYY: \"20/10/2025\" \u2192 2025-10-20; \"23/03/2023\" \u2192 2023-03-23.\n\n3. AMOUNT (field 3)\n   - Bare number with 2 decimals; strip \"$\", \"\u20ac\", \"\u00a3\", \"USD\", \"EUR\", \"GBP\". Strip thousands commas.\n   - Convert to USD: USD \u00d71; GBP \u00d71.25; EUR \u00d71.10. Round to 2 decimals after conversion.\n   - SIGN RULE: \"Paid ... to X\" \u2192 positive. \"X received\" \u2192 positive. A payer reimbursing a named person (\"Reimbursed <Person> <amount> for ...\") \u2192 POSITIVE (the office pays out to the person). Only mark NEGATIVE when the transaction is explicitly money the payer is receiving back (e.g., \"Refund of ...\" incoming to the payer). When a person is named as the recipient of a reimbursement, amount is POSITIVE.\n\n4. CATEGORY (field 4) \u2014 uppercase keyword:\n   - tax preparation, consulting, legal advice, professional services \u2192 SERVICES\n   - rental car, train tickets, flights, travel \u2192 TRAVEL\n   - monitors, laptop, docking station, computer/electronic equipment \u2192 HARDWARE\n   - brochure layout, logo design, photography, creative/design work \u2192 CREATIVE\n   - CAPEX overrides HARDWARE for laptop/computer purchases when the item is a laptop (e.g., \"for a laptop\") and for keyboards when feedback/context has indicated capital equipment \u2014 apply CAPEX for laptop purchases, and for keyboards when the record is a reimbursement treated as capital equipment per provided feedback. Follow provided feedback overrides over the default mapping.\n\n5. Output ONLY the single line of 4 fields joined by \" | \". No table, bullets, labels, headers, or commentary.",
+ "val_scores": [
+  0.0,
+  0.8875,
+  0.90625,
+  0.91875,
+  0.9125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 300
+}

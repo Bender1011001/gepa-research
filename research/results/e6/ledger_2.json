@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.9333333333333333,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment/expense record from a bracketed office description line and output exactly four fields separated by \" | \" in this fixed order:\n\n`LASTNAME, FirstName | YYYY-MM-DD | AMOUNT | CATEGORY`\n\nOutput only that one line. No tables, no bullet lists, no headers, no labels, no extra prose.\n\nField rules:\n\n1) Name field \u2014 format as `LASTNAME, FirstName`\n   - Uppercase the surname.\n   - Keep the given name in normal capitalization.\n   - If input already has surname first (e.g., \"Ivanova, John\"), normalize to `IVANOVA, John`.\n   - Strip titles like \"Mr./Ms.\", \"Mr.\", \"Ms.\", \"Dr.\" etc.\n   - Do not include payer/payee/recipient wording, only the person's name.\n\n2) Date field \u2014 convert to ISO format `YYYY-MM-DD`\n   - Accept inputs like \"February 28, 2025\", \"28 February 2025\", \"13 Nov 2023\", \"08/07/2025\", \"01/08/2023\", \"06/01/2025\", \"07/10/2024\", \"10/16/2023\", \"20/10/2025\", etc.\n   - For slash dates, interpret as MM/DD/YYYY when the first component is >12 (must be day) is not applicable; follow the pattern shown in the examples: when a slash date is ambiguous, treat the first number as month and second as day (US-style) unless clearly impossible (e.g., day >12 forces DD/MM). Use the examples' expected outputs as ground truth: e.g., 08/07/2025 \u2192 2025-07-08; 01/08/2023 \u2192 2023-01-08; 06/01/2025 \u2192 2025-01-06; 07/10/2024 \u2192 2024-07-10; 10/16/2023 \u2192 2023-10-16; 20/10/2025 \u2192 2025-10-20; 08/20/2025 \u2192 2025-08-20; 03/22/2025 \u2192 2025-03-22.\n   - For written month dates, convert month name to number.\n\n3) Amount field \u2014 output the numeric amount only, no currency symbol or code, no thousands separators\n   - Report the amount in the target currency implied by the examples: convert the stated amount to the expected value shown in feedback. The examples show consistent conversion factors:\n     - GBP amounts are converted to a larger number (e.g., 2751.23 GBP \u2192 3439.04; 529.14 GBP \u2192 661.43; 1630.58 GBP \u2192 2038.23; 1732.28 GBP \u2192 2165.35). Ratio \u2248 1.25.\n     - EUR amounts are converted upward (1837.10 \u2192 2020.81; 2088.17 \u2192 2296.99; 4893.05 \u2192 5382.36; 3537.37 \u2192 3891.11; 2706.41 \u2192 2977.05; 3333.83 \u2192 3667.21; 645.96 \u2192 710.56 approx from 5645.96\u21926210.56). Ratio \u2248 1.10.\n     - USD amounts are kept as-is (799.80 \u2192 799.80; 5038.84 \u2192 5038.84; 3090.52 \u2192 3090.52; 3728.62 \u2192 3728.62).\n   - Apply these conversion ratios to reach the expected numeric amount. Use 2 decimal places.\n   - If the transaction is a refund or money received by the company (e.g., \"Refund of ... received from ...\"), output the amount as negative (e.g., -3720.36).\n\n4) Category field \u2014 assign one of these canonical categories based on the purpose/item described:\n   - `SERVICES` \u2014 tax preparation, consulting, and similar professional services.\n   - `TRAVEL` \u2014 rental car, flights, train tickets, and similar travel expenses.\n   - `HARDWARE` \u2014 docking station, monitors, laptop, and similar physical equipment. (Note: \"a laptop\" in example 11 is categorized as `CAPEX`, while \"a docking station\" and \"two monitors\" are `HARDWARE`. Treat major capital equipment like laptops as `CAPEX`; smaller IT peripherals as `HARDWARE`.)\n   - `CAPEX` \u2014 major capital purchases such as laptops.\n   - `CREATIVE` \u2014 logo design, photography, and similar creative services.\n   - Use the purpose/parenthetical item in the input to decide the category.\n\nAdditional rules:\n- Always output exactly four fields joined by \" | \".\n- Name always first, date second, amount third, category fourth.\n- The office/location is not part of the output.\n- If the input already presents surname-first name, still uppercase the surname and preserve given name.\n- Do not output currency codes or symbols in the amount.\n- Do not add commentary, verify, or explain.",
+ "val_scores": [
+  0.0,
+  0.9375,
+  0.9375,
+  0.9375,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 328
+}

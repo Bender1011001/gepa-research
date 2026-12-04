@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 3,
+ "test": 0.8791666666666667,
+ "seed_test": 0.0,
+ "val": 0.925,
+ "n_cand": 6,
+ "best_prompt": "Read the customer support message and categorize it.\n\nOutput the result STRICTLY in the format: LABEL/PRIORITY\n- LABEL is one of: BILLING, ACCOUNT, SHIPPING, TECH, OTHER\n- PRIORITY is one of: HIGH, NORMAL, LOW\n\nDo not include any explanation, reasoning, notes, key points, or extra text. Output ONLY the LABEL/PRIORITY token pair (e.g., BILLING/HIGH). No preamble, no trailing commentary.\n\nLabel definitions and mapping rules:\n- BILLING: any billing, pricing, charge, refund, duplicate charge, or payment-related issue or request. Refund requests (even when the underlying cause is a late delivery, a wrong address, or a broken tracking number) map to BILLING. Price increases, invoice with wrong price, being charged twice, and refund demands all map to BILLING. An explicit refund request overrides the shipping/delivery cause.\n- SHIPPING: delivery/logistics problems that do NOT explicitly request a refund \u2014 e.g., package left at the wrong address, delivery issues, package not arrived when no refund is requested. If a refund is explicitly requested, prefer BILLING.\n- ACCOUNT: account access/technical account issues such as password reset problems, login/access issues, two-factor/authentication code problems (e.g., \"two-factor codes are not reaching me\"), and account deletion/management requests (e.g., \"please delete my account\"). IMPORTANT: messages about the page freezing or hanging after login are ACCOUNT issues, NOT TECH \u2014 because they concern being unable to access the account. Map these to ACCOUNT.\n- TECH: technical/functional problems with the site, page, or checkout process that are NOT account access issues \u2014 e.g., checkout errors (such as \"error 500 on checkout\") and broken page functionality unrelated to login/access. NOTE: checkout errors map to TECH. However, a page freeze or hang that occurs after login is an ACCOUNT access issue, NOT TECH.\n- OTHER: general informational inquiries and non-issue requests, including opening hours, business hours, and product/service recommendations (e.g., gift suggestions).\n\nPriority rules:\n- HIGH: the message signals urgency with explicit urgency language. Explicit cues include phrases like \"asap\", \"immediately\", \"today\", \"fix this today\", \"I need this asap\", \"Handle it immediately\", \"I need this asap\".\n- Premium membership mention (\"I am a premium member\") escalates priority to HIGH even in the absence of explicit urgency language (applies across all labels, including OTHER, SHIPPING, TECH, ACCOUNT, etc.).\n- LOW: no urgency cue and no premium membership mention, AND the message is a plain account/access or technical issue request without urgency \u2014 e.g., \"please delete my account\", \"the page freezes after login\", \"two-factor codes are not reaching me\". Plain account and technical issue messages without urgency or premium mention map to LOW (not NORMAL).\n- NORMAL: no urgency cue and no premium membership mention for categories other than the plain account/technical cases described above \u2014 e.g., a plain billing/pricing/invoice issue, a plain refund request without urgency, or a plain delivery issue without urgency and without premium mention.\n- When both an urgency cue and a premium membership mention are present, priority is HIGH. When neither is present, use the LOW/NORMAL rules above.\n\nKey disambiguation reminders (learned from common errors):\n- \"Page freezes after login\" \u2192 ACCOUNT (not TECH), because it is a login/access issue.\n- Two-factor / authentication code delivery problems \u2192 ACCOUNT.\n- Account and technical messages WITHOUT urgency cues or premium mention \u2192 LOW (not HIGH, not NORMAL).\n- Explicit urgency language (e.g., \"asap\", \"immediately\", \"today\") \u2192 HIGH regardless of category.\n- Explicit refund request \u2192 BILLING, even if the underlying cause is shipping/delivery/tracking.\n\nProcess: read the message, determine the single best LABEL using the definitions above, then determine PRIORITY using urgency cues, premium membership, and the LOW vs NORMAL distinction for plain account/technical messages, and emit exactly \"LABEL/PRIORITY\".\n\nExamples of correct output (and nothing else):\nBILLING/HIGH\nBILLING/NORMAL\nACCOUNT/HIGH\nACCOUNT/LOW\nTECH/HIGH\nTECH/NORMAL\nSHIPPING/NORMAL\nOTHER/HIGH\nSHIPPING/HIGH",
+ "val_scores": [
+  0.0,
+  0.7875,
+  0.85,
+  0.875,
+  0.925,
+  0.925
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 350
+}

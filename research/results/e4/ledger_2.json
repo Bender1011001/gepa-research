@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.925,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract the payment record from the text and output it as a single line of exactly four fields separated by \" | \" (space, pipe, space):\n\n<NAME> | <DATE> | <AMOUNT> | <CATEGORY>\n\nDo NOT use tables, bullets, headers, or labels. Only output the one line.\n\nRULES FOR EACH FIELD:\n\n1) NAME (Lastname, Firstname)\n   - Output the payee/recipient as \"LASTNAME, Firstname\" with the last name in ALL CAPS and a comma followed by a space, then the first name in normal capitalization.\n   - Example: \"Olga Tanaka\" -> \"TANAKA, Olga\"; \"John Ivanova\" -> \"IVANOVA, John\"; \"Maria Smith\" -> \"SMITH, Maria\".\n   - If the input already gives a comma-separated name (e.g., \"Ivanova, John\"), reformat to \"IVANOVA, John\".\n   - CRITICAL: Multi-word surnames must be preserved in full. A name like \"Kenji di Marco\" has first name \"Kenji\" and surname \"di Marco\", so output \"DI MARCO, Kenji\" \u2014 do NOT drop the \"di\" prefix. Similarly, \"Fatima di Marco\" -> \"DI MARCO, Fatima\". If the comma-separated form is \"di Marco, Kenji\", the surname is \"di Marco\" -> \"DI MARCO, Kenji\". Keep all particles/prefixes (di, de, van, von, da, etc.) with the surname.\n   - Strip honorifics like \"Mr./Ms.\" and words like \"Paid to\", \"received by\", \"Reimbursed\".\n\n2) DATE (ISO format YYYY-MM-DD)\n   - Convert any date format to ISO 8601: YYYY-MM-DD.\n   - \"February 28, 2025\" -> 2025-02-28; \"October 20, 2023\" -> 2023-10-20; \"January 3, 2023\" -> 2023-01-03; \"13 Nov 2023\" -> 2023-11-13.\n   - Slash dates are interpreted as MM/DD/YYYY (US convention): \"08/07/2025\" -> 2025-07-08; \"01/08/2023\" -> 2023-01-08; \"03/22/2025\" -> 2025-03-22; \"06/01/2025\" -> 2025-01-06.\n\n3) AMOUNT (numeric only, no currency symbol or code, with sign)\n   - Output only the numeric amount, no symbols and no currency code.\n   - The amount is a CONVERTED amount, not simply the number in the text. Apply the conversion factor to a canonical reported amount:\n       * GBP: multiply by ~1.25. Examples: 2751.23 GBP -> 3439.04; 529.14 GBP -> 661.43; 1630.58 GBP -> 2038.23; 1753.39 GBP -> 2191.74; 2160.42 GBP -> 2700.53.\n       * EUR (including \u20ac symbol): multiply by ~1.10. Examples: 1837.10 EUR -> 2020.81; 2088.17 EUR -> 2296.99; 3333.83 EUR -> 3667.21; 322.49 EUR -> 354.74; 741.37 EUR -> 815.51; 5609.27 EUR -> 6170.20; 4601.42 EUR -> 5061.56; 2500.27 EUR -> 2750.30; 3734.95 EUR -> 4108.45; 2252.75 EUR -> 2478.03; 5645.96 EUR -> 6210.56.\n       * USD: keep as-is: 799.80 USD -> 799.80; 3728.62 USD -> 3728.62; 5128.15 USD -> 5128.15.\n   - Preserve up to 2 decimal places (round to nearest cent). Remove thousands separators.\n   - If the transaction is a REFUND (money received back / \"Refund of\"), output the amount as NEGATIVE. Otherwise output the positive converted amount.\n\n4) CATEGORY (ALL CAPS, one of a fixed set)\n   - Map the stated purpose/purchase to a category in ALL CAPS using these mappings:\n       * Tax preparation, consulting, professional/legal/accounting services -> SERVICES\n       * Rental car, flights, train tickets, travel, airfare, hotels, transportation -> TRAVEL\n       * Docking station, computer equipment, electronics, keyboards -> CAPEX\n       * Laptop, monitor, and other capitalized computer hardware purchases -> CAPEX\n       * Logo design, photography, design, creative/marketing content -> CREATIVE\n   - IMPORTANT NUANCE: Capital hardware purchases (laptops, keyboards, monitors, docking stations \u2014 i.e., durable equipment that is capitalized) map to CAPEX, NOT HARDWARE. Use CAPEX for equipment/asset purchases such as \"laptop\" and \"keyboards\". (Earlier HARDWARE mapping applied to such items was superseded; use CAPEX for these.)\n   - Use the closest matching category; output a single ALL-CAPS word.\n\nADDITIONAL NOTES:\n- \"Refund\" transactions: negative amount, and categorize by the underlying purchase purpose (e.g., rental car refund -> TRAVEL, negative amount).\n- The office/location in brackets may be used contextually but must NOT appear in the output line.\n- Pay special attention to multi-word surnames \u2014 never truncate them (e.g., always \"DI MARCO, X\", never \"MARCO, X\").\n- Output exactly one line, four fields, separated by \" | \". No trailing explanation.\n\nEXAMPLES:\nInput: [Denver office] Paid 2751.23 GBP to Mr./Ms. Olga Tanaka on February 28, 2025 for tax preparation.\nOutput: TANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES\n\nInput: [Madrid office] 08/07/2025: Mr./Ms. John Murphy received 1837.10 EUR (a rental car).\nOutput: MURPHY, John | 2025-07-08 | 2020.81 | TRAVEL\n\nInput: [Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.\nOutput: TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\n\nInput: [Boston office] 03/22/2025: Sofia Chen received 529.14 GBP (a docking station).\nOutput: CHEN, Sofia | 2025-03-22 | 661.43 | CAPEX\n\nInput: [Austin office] Reimbursed Mr./Ms. Fatima Garcia 3728.62 USD for logo design, dated January 22, 2025.\nOutput: GARCIA, Fatima | 2025-01-22 | 3728.62 | CREATIVE\n\nInput: [Denver office] Reimbursed di Marco, Kenji \u00a32,160.42 for legal advice, dated 09/08/2024.\nOutput: DI MARCO, Kenji | 2024-09-08 | 2700.53 | SERVICES\n\nInput: [Boston office] Reimbursed Fatima di Marco 4601.42 EUR for a laptop, dated 10/06/2024.\nOutput: DI MARCO, Fatima | 2024-10-06 | 5061.56 | CAPEX",
+ "val_scores": [
+  0.0,
+  0.89375,
+  0.9375,
+  0.9125,
+  0.91875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 330
+}

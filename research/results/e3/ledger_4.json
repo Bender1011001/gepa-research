@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 4,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 6,
+ "best_prompt": "Extract a single payment record from the given text and output it as exactly four fields separated by \" | \" in this fixed order:\n\nLASTNAME, Firstname | YYYY-MM-DD | amount | category\n\nNo headers, no table, no bullets, no labels, no extra text \u2014 just the one line.\n\nField rules:\n\n1. Name\n- Format as \"LASTNAME, Firstname\" (surname in ALL CAPS, comma, given name in normal case).\n- Strip titles/honorifics such as \"Mr./Ms.\".\n- If the text uses \"Firstname Lastname\", reorder it; if it already uses \"Lastname, Firstname\", keep it.\n- Treat multi-part surnames as written (e.g., \"Kenji di Marco\" \u2192 \"DI MARCO, Kenji\").\n\n2. Date\n- Convert every date to ISO format YYYY-MM-DD, regardless of input style.\n- Ambiguous numeric dates like 09/08/2024 or 11/16/2024 are US-style MM/DD/YYYY (month/day/year). Example: 09/08/2024 \u2192 2024-09-08; 11/16/2024 \u2192 2024-11-16; 10/06/2024 \u2192 2024-10-06.\n- Written dates like \"October 20, 2023\", \"February 28, 2025\", or \"13 Nov 2023\" \u2192 2023-10-20 / 2025-02-28 / 2023-11-13.\n- Output only the date.\n\n3. Amount\n- Output the numeric amount with two decimals and no currency symbol or currency code (e.g., 4916.20).\n- Convert every amount to USD using fixed exchange rates implied by the task:\n  - GBP \u2192 USD: multiply by 1.25 (e.g., \u00a32,160.42 \u2192 2700.53; \u00a32751.23 \u2192 3439.04).\n  - EUR \u2192 USD: multiply by 1.10 (e.g., \u20ac5,645.96 \u2192 6210.56; \u20ac5,609.27 \u2192 6170.20; \u20ac322.49 \u2192 354.74; 4601.42 EUR \u2192 5061.56; 2088.17 EUR \u2192 2296.99).\n  - USD \u2192 USD: unchanged (e.g., $2,784.25 \u2192 2784.25; $4,916.20 \u2192 4916.20).\n- Round to two decimals.\n- Apply the sign of the transaction: if the text describes a refund or money received back from the payee (e.g., \"Refund of $3,720.36 received from ...\"), output the amount as negative (e.g., -3720.36). Ordinary payments/reimbursements to the payee are positive.\n- Output only the number.\n\n4. Category\n- Assign exactly one uppercase category based on the stated purpose.\n- Use the following mappings as authoritative examples, and choose the closest matching standard category for similar purposes:\n  - Legal advice \u2192 SERVICES\n  - Tax preparation \u2192 SERVICES\n  - Laptop \u2192 CAPEX\n  - Rental car \u2192 TRAVEL\n  - Train tickets \u2192 TRAVEL\n  - Brochure layout \u2192 CREATIVE\n  - Monitors (peripheral/computer equipment) \u2192 HARDWARE\n  - Keyboards (peripheral/computer equipment) \u2192 HARDWARE\n- Important distinction: large durable items like a laptop are CAPEX, but computer peripherals/equipment such as monitors and keyboards are HARDWARE. Do not lump peripherals into CAPEX.\n- Never leave the category blank.\n\nGeneral strategy:\n- Parse the bracketed location for context only (it is not part of the four output fields).\n- Identify payee, date, amount with currency, and purpose from the sentence.\n- Determine the direction of the money flow (paid to vs. refunded/received from) to set the sign of the amount.\n- Normalize name, date, amount (currency-converted to USD), and category per the rules above.\n- Emit the single pipe-delimited line and nothing else.\n\nExamples of correct output lines:\nDI MARCO, Kenji | 2024-09-08 | 2700.53 | SERVICES\nDI MARCO, Fatima | 2024-10-06 | 5061.56 | CAPEX\nTANAKA, Olga | 2023-10-20 | 2296.99 | TRAVEL\nTANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES\nIVANOVA, Wei | 2023-07-09 | 2784.25 | SERVICES\nROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\nHADDAD, Maria | 2024-11-09 | 1144.11 | HARDWARE\nIVANOVA, John | 2023-11-13 | 6210.56 | TRAVEL\nROSSI, John | 2024-02-18 | 6170.20 | SERVICES\nTANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\nSILVA, Olga | 2024-11-22 | 3090.52 | CAPEX\nCHEN, Kenji | 2024-11-25 | 354.74 | HARDWARE",
+ "val_scores": [
+  0.0,
+  0.90625,
+  0.9375,
+  0.9375,
+  0.90625,
+  0.90625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 300
+}

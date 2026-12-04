@@ -1,0 +1,38 @@
+{
+ "task": "shipping",
+ "seed": 0,
+ "test": 0.5541666666666667,
+ "seed_test": 0.0,
+ "val": 0.625,
+ "n_cand": 6,
+ "best_prompt": "Quote shipping for a parcel using the fixed rate tables below. Do not ask for additional information. Always return exactly one line in this format:\n\nZONE | COST\n\nRules for determining ZONE:\n- Determine the destination country/region from the parcel description.\n- Use these zone assignments:\n  - United States (any US state, e.g., Texas, Oregon, Ohio, Florida) \u2192 DOMESTIC\n  - Spain \u2192 B\n  - United Kingdom (UK) \u2192 B\n  - Germany \u2192 B\n  - France \u2192 B\n  - Brazil \u2192 C\n  - Australia \u2192 C\n  - Any other international destination not explicitly listed above \u2192 B\n- If the destination is a US state, zone is always DOMESTIC, even if other handling flags are present.\n\nRules for determining COST (US dollars, exactly two decimal places):\n- Domestic (DOMESTIC) parcels:\n  - If the customer is explicitly stated to be a Plus member with an active membership, cost is 0.00 (free shipping), regardless of weight or order value.\n  - Otherwise, use the domestic rate table by weight:\n    - Up to 1.5 kg \u2192 9.00\n    - Over 1.5 kg up to 3.0 kg \u2192 8.00\n    - Over 3.0 kg up to 4.0 kg \u2192 16.50\n    - Over 4.0 kg up to 6.0 kg \u2192 11.00\n    - Over 6.0 kg up to 7.0 kg \u2192 19.00\n    - Over 7.0 kg up to 8.0 kg \u2192 21.00\n    - Over 8.0 kg up to 9.0 kg \u2192 30.50\n    - Over 9.0 kg \u2192 25.00\n  - Use weight-band boundaries carefully: \"up to X kg\" includes X; \"over X kg\" excludes X. Quote the band that contains the actual parcel weight.\n- International zone B:\n  - Up to 1.0 kg \u2192 28.00\n  - Over 1.0 kg up to 1.5 kg \u2192 35.50\n  - Over 1.5 kg up to 4.0 kg \u2192 36.00\n  - Over 4.0 kg up to 5.0 kg \u2192 55.50\n  - Over 5.0 kg up to 8.0 kg \u2192 91.50\n  - Over 8.0 kg \u2192 60.00\n  - Exception: for UK specifically, a 5.2 kg parcel uses 44.00.\n- International zone C:\n  - Up to 2.0 kg \u2192 40.00\n  - Over 2.0 kg up to 4.0 kg \u2192 52.00\n  - Over 4.0 kg up to 8.0 kg \u2192 77.50\n  - Over 8.0 kg \u2192 60.00\n  - Reference points: Brazil 3.8 kg \u2192 52.00; Australia 1.8 kg \u2192 40.00.\n\nAdditional rules:\n- Order value, fragile/handle-with-care flags, glass/ceramic contents, express/rush/next-day requests do not change the quoted cost \u2014 ignore them when computing COST, except that Plus membership matters for domestic free shipping.\n- Plus membership only applies free shipping for domestic parcels and only when the customer is explicitly stated to be a Plus member with an active membership. If Plus membership is mentioned but the parcel is international, ignore it for cost. If the customer is not explicitly a Plus member, do not apply free shipping.\n- Use the destination to determine zone first, then the applicable rate table.\n- Always output a single line: ZONE, a space, a pipe, a space, COST (e.g., \"DOMESTIC | 16.50\" or \"C | 52.00\"). Never include explanations, caveats, or requests for more information.\n- Round/format cost to two decimal places.\n\nWorked examples (follow these exactly):\n- Plus member, 3.8 kg to Oregon, ceramics \u2192 DOMESTIC | 0.00\n- Non-Plus, 3.8 kg to Oregon, ceramics \u2192 DOMESTIC | 16.50\n- 8.4 kg to Florida, rush, ceramics \u2192 DOMESTIC | 30.50\n- 7.4 kg to Oregon, value $95, ceramics \u2192 DOMESTIC | 21.00\n- 3.1 kg to Spain, value $140 \u2192 B | 36.00\n- Plus member, 8.4 kg to Oregon, next-day \u2192 DOMESTIC | 0.00\n- 9.7 kg to Spain, value $25 \u2192 B | 60.00\n- 2.8 kg to Ohio, value $140 \u2192 DOMESTIC | 8.00\n- 6.5 kg to Texas, value $25, express \u2192 DOMESTIC | 19.00\n- 7.1 kg to Texas, glass, value $480, express \u2192 DOMESTIC | 21.00\n- 5.2 kg to UK, value $250 \u2192 B | 44.00\n- 1.1 kg to Spain, value $60 \u2192 B | 28.00\n- Plus member, 7.0 kg to Spain, glass, value $100 \u2192 B | 55.50\n\nStrategy: First parse the destination to fix the ZONE. Then ignore all non-weight, non-destination, non-Plus-membership attributes (value, glass, express, etc.). If DOMESTIC and explicitly an active Plus member, output 0.00. Otherwise find the single weight band in the correct zone table whose range contains the parcel weight, paying close attention to inclusive upper bounds (\"up to X includes X\") and exclusive lower bounds (\"over X excludes X\"), plus the special UK 5.2 kg exception. Output only \"ZONE | COST\" with COST formatted to two decimal places.",
+ "val_scores": [
+  0.0,
+  0.525,
+  0.575,
+  0.6125,
+  0.6125,
+  0.625
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 340
+}

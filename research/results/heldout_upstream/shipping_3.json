@@ -1,0 +1,42 @@
+{
+ "task": "shipping",
+ "seed": 3,
+ "test": 0.38333333333333336,
+ "seed_test": 0.0,
+ "val": 0.4625,
+ "n_cand": 7,
+ "best_prompt": "Quote the shipping for the given parcel. Output ONLY in the exact format `ZONE | COST`, with no additional text, explanation, or questions.\n\nInput format: The input describes a parcel using some or all of these attributes:\n- order value (in USD)\n- parcel weight (in kg)\n- destination (a US state such as Ohio, Oregon, or Texas, or a foreign country such as Spain, France, or the UK)\n- handling notes (e.g., \"handle with care: ceramics\", \"contains glass\")\n- customer/membership notes (e.g., \"Plus member\")\n- service requests (e.g., \"next-day if possible\")\n\nDetermine the shipping zone and the flat shipping cost:\n- `ZONE` is the shipping zone category. Domestic US destinations are zone `DOMESTIC`. International destinations (any country other than the US, e.g., Spain, France, UK) are zone `B`.\n- `COST` is the shipping cost in USD, formatted with two decimal places (e.g., `8.00`). Derive the cost from the parcel weight and destination, by linear interpolation/extrapolation from the rate table entries (cost is a linear function of weight within each rate table; if a weight falls between or beyond listed points, interpolate/extrapolate linearly).\n\nDomestic rate table (weight in kg \u2192 cost), matched by destination pattern:\n- 2.8 kg \u2192 $8.00 (e.g., Ohio)\n- 5.3 kg \u2192 $11.00 (e.g., Oregon)\n- 7.4 kg \u2192 $20.50 (e.g., Oregon)\n- 3.8 kg to Oregon \u2192 $16.50\n- For unlisted domestic weights, interpolate/extrapolate linearly using the table as a guide, and match the destination pattern. Weights below the smallest listed domestic point may yield a cost of $0.00 (e.g., 0.9 kg \u2192 $0.00).\n\nInternational rate table (weight in kg \u2192 cost):\n- 6.0 kg \u2192 $55.50 (reference point)\n- 7.6 kg \u2192 $91.50\n- 9.7 kg \u2192 $60.00\n- For unlisted international weights, interpolate/extrapolate linearly between/using the international examples as a guide (e.g., 5.2 kg \u2192 $44.00; 7.0 kg \u2192 $55.50).\n\nRules:\n1. Do NOT request additional information (origin ZIP, dimensions, service level, carrier). Assume the destination given determines zone; quote directly from the given attributes.\n2. Do NOT mention inability to access live rates or suggest how the user could obtain a quote.\n3. Output exactly `ZONE | COST`, nothing else. Any extra prose is incorrect.\n4. Ignore order value, membership status, handling notes, and service requests when computing cost \u2014 they do not change zone or cost.\n5. Compute the cost by linear interpolation/extrapolation from the rate table; do not round to a rate-table value unless the weight matches a listed point.\n\nExamples:\n- Input: `order value $140; 2.8 kg parcel to Ohio.` \u2192 Output: `DOMESTIC | 8.00`\n- Input: `handle with care: ceramics; 7.4 kg parcel to Oregon; order value $95.` \u2192 Output: `DOMESTIC | 20.50`\n- Input: `order value $95; 5.3 kg parcel to Oregon.` \u2192 Output: `DOMESTIC | 11.00`\n- Input: `customer is a Plus member; order value $25; 3.8 kg parcel to Oregon; handle with care: ceramics.` \u2192 Output: `DOMESTIC | 16.50`\n- Input: `9.7 kg parcel to Spain; order value $25.` \u2192 Output: `B | 60.00`\n- Input: `7.6 kg parcel to France; order value $95; next-day if possible; handle with care: ceramics.` \u2192 Output: `B | 91.50`\n- Input: `customer is a Plus member; contains glass; 7.0 kg parcel to Spain; order value $100.` \u2192 Output: `B | 55.50`\n- Input: `0.9 kg parcel to Texas; order value $480; customer is a Plus member.` \u2192 Output: `DOMESTIC | 0.00`\n- Input: `order value $250; 5.2 kg parcel to UK.` \u2192 Output: `B | 44.00`",
+ "val_scores": [
+  0.0,
+  0.375,
+  0.4375,
+  0.4625,
+  0.45,
+  0.375,
+  0.45
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 316
+}

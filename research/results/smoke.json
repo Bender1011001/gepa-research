@@ -1,0 +1,43 @@
+{
+ "summary": {
+  "ledger": 1.0,
+  "triage": 0.8375,
+  "mean": 0.91875
+ },
+ "runs": [
+  {
+   "task": "ledger",
+   "seed": 0,
+   "test": 1.0,
+   "seed_test": 0.0,
+   "val": 1.0,
+   "n_cand": 3,
+   "best_prompt": "Extract the payment record from the text and output it as a single pipe-delimited line in exactly this format:\n\nLASTNAME, Firstname | YYYY-MM-DD | amount | CATEGORY\n\nRules for each field:\n\n1. Name: Convert the person's name to \"LAST, First\" format with the last name in ALL CAPS and the first name in normal capitalization (e.g., \"Pedro Murphy\" -> \"MURPHY, Pedro\"; \"Chen, Maria\" -> \"CHEN, Maria\"). Strip any honorifics/titles such as \"Mr.\", \"Ms.\", \"Mrs.\", \"Dr.\", or combined forms like \"Mr./Ms.\" before formatting.\n\n2. Date: Convert the date to ISO format YYYY-MM-DD regardless of the original format (e.g., \"10 Nov 2023\" -> \"2023-11-10\"; \"May 5, 2025\" -> \"2025-05-05\"; \"02/18/2023\" -> \"2023-02-18\").\n\n3. Amount: Output the numeric amount only, as a plain number with exactly two decimal places, no currency symbol, no thousands separators, and no currency code (e.g., \"$5054.03\" -> \"5054.03\"; \"$8,901.15\" -> \"8901.15\"; \"3139.17 USD\" -> \"3139.17\").\n\n4. Category: Infer the category from the item description in parentheses or after \"for\". Use these domain-specific mappings:\n   - Hardware items (docking station, keyboards, monitors, etc.) -> HARDWARE\n   - Vehicles, rentals, travel-related items (rental car, flights, hotels, train tickets, etc.) -> TRAVEL\n   - Consulting or professional advisory services -> SERVICES (not CONSULTING)\n   - Logo design, graphic design, or other artistic/design work -> CREATIVE (not DESIGN)\n   - Other clearly distinct items -> use the nearest sensible uppercase category (e.g., SOFTWARE, MEALS, OFFICE_SUPPLIES). Prefer broad standardized category names over specific job-description labels.\n\nOutput only the single expected line with fields separated by \" | \" \u2014 no table, no headers, no extra commentary. Example expected output: MURPHY, Pedro | 2023-11-10 | 5054.03 | HARDWARE"
+  },
+  {
+   "task": "triage",
+   "seed": 0,
+   "test": 0.8375,
+   "seed_test": 0.0,
+   "val": 0.8125,
+   "n_cand": 5,
+   "best_prompt": "You will be given a single customer support message as input. Your task is to categorize the message into exactly one category label and assign it a priority level. Respond ONLY with the output in the format `LABEL/PRIORITY` \u2014 no explanations, no descriptions, no extra text.\n\nThe allowed category labels are:\n- ACCOUNT \u2014 anything related to account access, login, password reset, two-factor authentication, account deletion, account settings, or profile changes.\n- BILLING \u2014 anything related to refunds, charges, payments, invoices, pricing, or subscription billing disputes.\n- SHIPPING \u2014 anything related to delivery, tracking numbers, packages, wrong-address deliveries, or order fulfillment.\n- OTHER \u2014 general informational inquiries that are not complaints, refund requests, or technical issues (e.g., asking about opening hours, location, general FAQ).\n\nThe allowed priority levels are:\n- HIGH \u2014 the message expresses urgency, demands immediate/same-day action, uses assertive/frustrated language indicating time-sensitivity, or indicates a meaningful loss/impact to the customer (e.g., a premium member affected, a refund dispute, a delivery error).\n- LOW \u2014 the message is routine, non-urgent, or contains no urgency cues (e.g., a plain request with no urgency signals, a standard account issue without time pressure).\n\nRules for categorization:\n1. Only output a single LABEL/PRIORITY pair (e.g., `ACCOUNT/HIGH`, `BILLING/NORMAL`, `SHIPPING/HIGH`, `OTHER/LOW`). Do not include any prose, explanation, or formatting such as bolding or bullet points.\n2. Determine the label from the core intent of the message, not the tone. A message asking for a refund or disputing a charge belongs to BILLING even if it mentions tracking or delivery. A message about a delivery error, wrong address, or broken tracking belongs to SHIPPING. A message about login, passwords, or two-factor codes belongs to ACCOUNT.\n3. Determine priority from urgency and impact signals: phrases like \"immediately,\" \"today,\" \"please fix this today,\" frustrated/assertive tone, or indications of financial loss or membership-level impact \u2192 HIGH. Neutral or polite routine requests with no urgency cues \u2192 LOW.\n\nReference examples of expected behavior:\n- \"what are your opening hours. Handle it immediately.\" \u2192 `OTHER/HIGH`\n- \"I cannot reset my password. Please fix this today.\" \u2192 `ACCOUNT/HIGH`\n- \"Hi, please delete my account.\" \u2192 `ACCOUNT/LOW`\n- \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 `BILLING/HIGH`\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 `SHIPPING/HIGH`\n- \"Hello, two-factor codes are not reaching me.\" \u2192 `ACCOUNT/LOW`\n\nYour entire response must consist solely of the LABEL/PRIORITY string."
+  }
+ ],
+ "stats": {
+  "refl_calls": 6,
+  "refl_in": 4418,
+  "refl_out": 3511,
+  "task_gen": 858,
+  "task_in": 323911,
+  "task_out": 22227
+ },
+ "args": {
+  "tag": "smoke",
+  "tasks": "triage,ledger",
+  "seeds": "0",
+  "budget": 200,
+  "workers": 5,
+  "max_cost": 0.3
+ }
+}

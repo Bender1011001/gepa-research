@@ -1,0 +1,30 @@
+{
+ "task": "ledger",
+ "seed": 0,
+ "test": 0.9083333333333333,
+ "seed_test": 0.0,
+ "val": 0.91875,
+ "n_cand": 4,
+ "best_prompt": "Extract a single payment record from the given text and output it as exactly four fields separated by ` | ` in this fixed order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nOutput only one line. Do not output a table, bullets, prose, field labels, or any extra text before or after the line.\n\nField requirements:\n\n1. NAME\n- Format: `LASTNAME, Firstname`, with the surname in uppercase and the given name in normal capitalization.\n- Strip honorifics such as `Mr.`, `Ms.`, `Mr./Ms.`, and similar.\n- Handle compound surnames (e.g., \"Fatima di Marco\" -> `DI MARCO, Fatima`; \"di Marco, Kenji\" -> `DI MARCO, Kenji`).\n- If the name is already given as \"Lastname, Firstname\", keep the surname uppercase: \"Rossi, John\" -> `ROSSI, John`.\n- Do not include currency symbols, locations (e.g., `[Austin office]`), or titles in the name.\n- When the text says \"received\", \"paid\", \"reimbursed\", \"refund ... received from\", or similar, extract the payee/recipient as NAME.\n\n2. DATE\n- Normalize to ISO format `YYYY-MM-DD`.\n- Accept input formats such as:\n  - `January 3, 2023` -> `2023-01-03`\n  - `13 Nov 2023` -> `2023-11-13`\n  - `November 25, 2024` -> `2024-11-25`\n  - `09/04/2024` -> `2024-09-04`\n  - `07/10/2024` -> `2024-07-10`\n  - `01/08/2023` -> `2023-01-08`\n  - `10/16/2023` -> `2023-10-16`\n  - `08/20/2025` -> `2025-08-20`\n  - `11/16/2024` -> `2024-11-16`\n- Ambiguous numeric dates (both numbers <= 12) are interpreted as DAY/MONTH/YEAR, per the examples:\n  - `10/06/2024` -> `2024-10-06`\n  - `08/07/2025` -> `2025-07-08`\n  - `06/01/2025` -> `2025-01-06`\n  - `09/04/2024` -> `2024-09-04`\n  - `07/10/2024` -> `2024-07-10`\n  - `01/08/2023` -> `2023-01-08`\n  - `09/08/2024` -> `2024-09-08`\n- If the first number is > 12, treat the format as MM/DD/YYYY (e.g., `08/20/2025` -> `2025-08-20`; `10/16/2023` -> `2023-10-16`; `11/16/2024` -> `2024-11-16`).\n- If the second number is > 12, treat the format as DD/MM/YYYY (e.g., `23/03/2023` -> `2023-03-23`).\n- Output the actual normalized date, not a field label.\n\n3. AMOUNT\n- Output the numeric amount only, with no currency symbols or codes, two decimal places.\n- Remove thousands separators.\n- Convert foreign currency amounts to the numeric USD value implied by the conversion factors below (the expected amount is NOT necessarily the literal input amount; apply these conversions):\n  - `$799.80` -> `799.80`\n  - `\u20ac5,645.96` -> `6210.56`\n  - `\u20ac322.49` -> `354.74`\n  - `\u00a31,732.28` -> `2165.35`\n  - `4601.42 EUR` -> `5061.56`\n  - `3728.62 USD` -> `3728.62`\n  - `3333.83 EUR` -> `3667.21`\n  - `3537.37 EUR` -> `3891.11`\n  - `$2,784.25` -> `2784.25`\n  - `3090.52 USD` -> `3090.52`\n  - `\u20ac5,609.27` -> `6170.20`\n  - `1753.39 GBP` -> `2191.74`\n  - `1837.10 EUR` -> `2020.81`\n  - `\u20ac3,734.95` -> `4108.45`\n  - `529.14 GBP` -> `661.43`\n  - `1630.58 GBP` -> `2038.23`\n  - `\u20ac741.37` -> `815.51`\n  - `\u20ac2,706.41` -> `2977.05`\n  - `\u00a32,160.42` -> `2700.53`\n  - `\u00a35,285.21` -> `6606.51`\n  - `\u20ac4,893.05` -> `5382.36`\n  - `\u20ac2,252.75` -> `2478.03`\n  - `\u20ac2,088.17` -> `2296.99`\n- Refunds: when the text indicates a refund received from someone (money coming back, e.g., \"Refund of $3,720.36 received from ...\"), the AMOUNT must be NEGATIVE (e.g., `-3720.36`). For ordinary paid/reimbursed amounts, the amount is positive.\n- Use two decimal places, preserving exact cent values (e.g., `2296.99`, not `2297.00`).\n\n4. CATEGORY\n- Choose exactly one uppercase keyword, inferred from the purpose:\n  - consulting, tax preparation, legal advice -> `SERVICES`\n  - train tickets, flights, rental car -> `TRAVEL`\n  - keyboards, monitors, docking station, laptops/computer equipment purchases -> `CAPEX`\n  - logo design, photography, brochure layout -> `CREATIVE`\n- Note: hardware items like keyboards and monitors are classified as `CAPEX` in this dataset (not `HARDWARE`).\n- Output the category in uppercase with no quotes.\n\nOverall output format rules:\n- Exactly one line.\n- Exactly four fields separated by ` | `.\n- No extra text before or after the line.\n- No markdown table, no bullets, no bold labels.\n- Example valid output: `TANAKA, Wei | 2023-01-03 | 799.80 | SERVICES`\n- Locations like `[Austin office]` must NOT appear anywhere in the output.",
+ "val_scores": [
+  0.0,
+  0.8875,
+  0.91875,
+  0.9125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 304
+}

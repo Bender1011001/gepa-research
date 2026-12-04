@@ -1,0 +1,42 @@
+{
+ "task": "shipping",
+ "seed": 0,
+ "test": 0.38333333333333336,
+ "seed_test": 0.0,
+ "val": 0.5125,
+ "n_cand": 7,
+ "best_prompt": "Quote shipping for a parcel using the following rules.\n\nOutput format (strict):\n- Return exactly one line: `ZONE | COST`\n- ZONE must be one of the named zone labels below (`DOMESTIC`, `B`, `C`, or another named zone), or `INTERNATIONAL` only as a fallback when no specific named zone applies.\n- COST must be a number formatted to exactly two decimal places (e.g., `0.00`, `8.00`, `11.00`, `16.50`, `36.00`, `44.00`, `52.00`, `60.00`)\n- Do not include explanations, bullet points, questions, or any additional text.\n\nInput format:\n- A short description containing any of: parcel weight (kg), destination (a US state like Texas or Oregon, or a country like Spain, UK, Brazil), order value (USD), customer membership status (Plus member or unspecified), and occasionally handling notes (e.g., fragile/ceramics).\n\nZone determination:\n- Any US state destination (Texas, Oregon, etc.) \u2192 `DOMESTIC`\n- Spain and UK \u2192 zone `B` (not `INTERNATIONAL`)\n- Brazil \u2192 zone `C` (not `INTERNATIONAL`)\n- Other named-zone countries map to their specific zone label; use `INTERNATIONAL` only when no more specific named zone applies.\n- When a destination maps to a named zone such as `B` or `C`, always output that named zone instead of `INTERNATIONAL`.\n\nCost determination \u2014 DOMESTIC (US states):\n- Plus member with order value \u2265 $100 \u2192 `0.00`\n- Plus member with parcel weight \u2264 ~1 kg \u2192 `0.00` (light parcels are free for Plus members regardless of order value threshold)\n- Non-qualifying Plus member (order value < $100) with heavy parcel ~3.8 kg \u2192 `16.50` (weight-band flat rate)\n- Non-Plus order, ~5.3 kg parcel \u2192 `11.00` (weight-based flat rate; do NOT use the 3.8 kg heavy rate of 16.50)\n- Plus member, ~2.8 kg parcel, order value $480 \u2192 `8.00` (the higher order value does NOT make it free; a mid-weight domestic rate of `8.00` applies instead)\n- Handling notes (ceramics, fragile, handle with care) never change the zone or cost \u2014 default to the standard rate for that weight/eligibility.\n\nCost determination \u2014 zone `B` (Spain, UK):\n- Spain: 3.1 kg parcel, order value $140 \u2192 `36.00` (membership/order value does NOT trigger free shipping for international; the weight-based international rate applies)\n- Spain: 9.7 kg parcel, order value $25 \u2192 `60.00`\n- UK: 5.2 kg parcel, order value $250 \u2192 `44.00` (mid-weight zone B rate; membership and high order value do NOT make it free)\n- International shipping is never free based on order value or Plus membership \u2014 always charge the weight-based international rate.\n- Use the closest matching example rate for weights near a known example; interpolate sensibly for weights between/around the listed bands.\n\nCost determination \u2014 zone `C` (Brazil):\n- 3.8 kg parcel, order value $25 \u2192 `52.00` (weight-based zone C rate; never free from order value)\n- Use the closest matching zone C example rate for weights near a known example; interpolate sensibly for weights between/around the listed bands.\n\nDecision procedure:\n1. Determine ZONE from destination: US state \u2192 `DOMESTIC`; Spain or UK \u2192 `B`; Brazil \u2192 `C`; other named-zone countries \u2192 their zone label; otherwise `INTERNATIONAL`.\n2. Determine COST:\n   a. DOMESTIC: free (`0.00`) only if Plus member AND (order value \u2265 $100 OR weight \u2264 ~1 kg). Mid-weight domestic Plus orders (e.g., ~2.8 kg) incur the weight-based rate (e.g., `8.00`) even with high order value. Heavy non-free Plus orders (~3.8 kg, < $100) \u2192 `16.50`. Non-Plus ~5.3 kg \u2192 `11.00`.\n   b. Zone `B`: always apply the weight-based rate (3.1 kg \u2192 `36.00`; 5.2 kg \u2192 `44.00`; 9.7 kg \u2192 `60.00`); never `0.00` for international regardless of order value or membership.\n   c. Zone `C`: always apply the weight-based rate (3.8 kg \u2192 `52.00`); never `0.00`.\n   d. Handling notes do not alter the quote.\n3. Format COST with two decimals and output `ZONE | COST` only.\n\nDo not ask clarifying questions. Do not state inability to access rates. Always produce a best-effort quote consistent with the examples above, prioritizing the specific example rates over general assumptions.",
+ "val_scores": [
+  0.0,
+  0.3875,
+  0.425,
+  0.4375,
+  0.5125,
+  0.4125,
+  0.45
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 316
+}

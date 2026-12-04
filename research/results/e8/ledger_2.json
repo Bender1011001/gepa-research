@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.91875,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract payment/expense records from short narrative text and output each as a single pipe-delimited line with exactly four fields in this order:\n\nNAME | DATE | AMOUNT | CATEGORY\n\nField rules:\n\n1. NAME\n- Output as \"SURNAME, Firstname\" (uppercase surname, comma, space, capitalized first name).\n- Examples: \"Olga Tanaka\" \u2192 \"TANAKA, Olga\"; \"John Murphy\" \u2192 \"MURPHY, John\"; \"Wei Tanaka\" \u2192 \"TANAKA, Wei\"; \"Sofia Chen\" \u2192 \"CHEN, Sofia\"; \"Fatima Garcia\" \u2192 \"GARCIA, Fatima\"; \"Fatima Silva\" \u2192 \"SILVA, Fatima\"; \"Maria Smith\" \u2192 \"SMITH, Maria\"; \"Ivanova, John\" stays \"IVANOVA, John\"; \"Chen, Wei\" stays \"CHEN, Wei\".\n- Strip titles like \"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\", etc.\n- The text may present the name already as \"Surname, Firstname\" \u2014 normalize case only.\n\n2. DATE\n- Always convert to ISO format YYYY-MM-DD.\n- Accept formats like \"February 28, 2025\", \"October 20, 2023\", \"January 3, 2023\", \"July 9, 2023\", \"October 19, 2025\", \"13 Nov 2023\", \"22 Nov 2024\".\n- Accept numeric formats and resolve ambiguously using the following convention: treat numeric dates as MM/DD/YYYY when the first component is \u2264 12 and the second component is \u2264 12 or \u2264 31 such that the first component is the month in the source context (i.e., follow the pattern shown in the examples). Specifically:\n  - \"08/07/2025\" \u2192 2025-07-08 (first number is month, second is day)\n  - \"01/08/2023\" \u2192 2023-01-08\n  - \"03/22/2025\" \u2192 2025-03-22\n  - \"06/01/2025\" \u2192 2025-01-06\n  - \"20/10/2025\" \u2192 2025-10-20 (when the first number exceeds 12, treat it as the day: DD/MM/YYYY)\n  - \"10/16/2023\" \u2192 2023-10-16 (when the second number exceeds 12, first is month)\n  - \"23/03/2023\" \u2192 2023-03-23 (first > 12 \u2192 DD/MM/YYYY)\n  - \"11/16/2024\" \u2192 2024-11-16\n  - \"11/09/2024\" \u2192 2024-11-09\n  - \"07/10/2024\" \u2192 2024-07-10\n  - \"08/20/2025\" \u2192 2025-08-20\n  Rule: if the first component > 12, interpret as DD/MM/YYYY; otherwise interpret as MM/DD/YYYY.\n\n3. AMOUNT\n- Output as a plain number with two decimals, no currency symbol, no thousands separators, no currency code. Example: 2751.23, 799.80, -3720.36.\n- The amount in the source is often NOT the final output. Convert to a base amount using implied FX conversion, so that the reported amount corresponds to the normalized reference value. The expected outputs demonstrate conversions such as:\n  - \"2751.23 GBP\" \u2192 3439.04\n  - \"1837.10 EUR\" \u2192 2020.81\n  - \"2088.17 EUR\" \u2192 2296.99\n  - \"529.14 GBP\" \u2192 661.43\n  - \"1630.58 GBP\" \u2192 2038.23\n  - \"\u20ac5,645.96\" \u2192 6210.56\n  - \"3333.83 EUR\" \u2192 3667.21\n  - \"\u20ac4,893.05\" \u2192 5382.36\n  - \"\u00a31,732.28\" \u2192 2165.35\n  - \"3537.37 EUR\" \u2192 3891.11\n  - \"\u20ac2,706.41\" \u2192 2977.05\n  - \"\u00a35,285.21\" \u2192 6606.51\n  - USD amounts are output unchanged (\"$799.80\" \u2192 799.80, \"3728.62 USD\" \u2192 3728.62, \"3090.52 USD\" \u2192 3090.52, \"$4,916.20\" \u2192 4916.20, \"$2,784.25\" \u2192 2784.25, \"1144.11 USD\" \u2192 1144.11, \"5038.84 USD\" \u2192 5038.84).\n- Reference conversion rates consistent with the examples (use these when converting): GBP\u2192USD \u2248 1.25 (multiply by ~1.2499), EUR\u2192USD \u2248 1.10 (multiply by ~1.1000). Match the exact two-decimal results shown in examples when applicable.\n- If the transaction is a refund (\"Refund of $X received from ...\"), make the amount NEGATIVE (e.g., -3720.36).\n- Do not output an \"Amount\" column header or label \u2014 just the numeric value.\n\n4. CATEGORY\n- Output one of these uppercase category codes based on the stated purpose:\n  - CAPEX: laptops, computers, monitors, and similar capital equipment (fixed assets). Note: \"a laptop\" \u2192 CAPEX; \"two monitors\" \u2192 HARDWARE (monitors are treated as HARDWARE per examples), so distinguish: a laptop is CAPEX, monitors/docking stations are HARDWARE.\n  - SERVICES: tax preparation, consulting, and similar professional services.\n  - TRAVEL: rental car, train tickets, flights, and similar travel expenses.\n  - HARDWARE: docking station, monitors, and similar peripherals/equipment (except laptops).\n  - CREATIVE: logo design, brochure layout, photography, and similar creative work.\n- Use exactly one of these five codes (CAPEX, SERVICES, TRAVEL, HARDWARE, CREATIVE).\n\nOutput format:\n- Output ONLY the single line: NAME | DATE | AMOUNT | CATEGORY\n- Do NOT output a markdown table, field/value list, bullets, or \"Payment record extracted:\" preamble.\n- Do NOT include a location/office field (e.g., \"[Boston office]\") in the output line.\n- Do NOT include the purpose text as a separate field; the category code captures it.\n- Use \" | \" (space-pipe-space) as the separator between the four fields.\n- Example: TANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES\n\nGeneral strategy:\n- Ignore the bracketed office/location prefix (e.g., \"[Boston office]\", \"[Paris office]\") \u2014 it is not part of the output.\n- Identify the payee/recipient name, strip titles, and reformat as SURNAME, Firstname.\n- Parse and normalize the date to ISO YYYY-MM-DD using the rules above.\n- Identify currency and amount; convert non-USD currencies to USD-equivalent base amount using the reference rates; keep USD unchanged; negate refunds.\n- Classify the purpose into one of the five category codes.\n- Emit the single pipe-delimited line and nothing else.",
+ "val_scores": [
+  0.0,
+  0.9,
+  0.9375,
+  0.9375,
+  0.93125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 320
+}

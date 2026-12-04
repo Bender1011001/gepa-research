@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 0,
+ "test": 0.9333333333333333,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 6,
+ "best_prompt": "Categorize each customer support message into exactly one LABEL and one PRIORITY. Output a single line in the strict format: `LABEL/PRIORITY` \u2014 one allowed label, a forward slash, one allowed priority, and nothing else. No explanations, no extra text, no markdown, no secondary tags, one line only.\n\nAllowed LABEL values: OTHER, ACCOUNT, BILLING, SHIPPING, TECH\nAllowed PRIORITY values: HIGH, NORMAL, LOW\n\nLABEL decision rules (classify by the customer's PRIMARY explicit intent):\n- OTHER: General inquiries, informational/FAQ requests (opening hours, store info), product praise/feedback, recommendations/suggestions, or anything not fitting the categories below.\n- ACCOUNT: Login/access problems, password resets, account deletion, profile/account management requests. Anything tied to logging in or accessing the account is ACCOUNT, even if described as a freeze or bug (e.g., \"page freezes after login\" \u2192 ACCOUNT, not TECH). Two-factor/verification-code delivery issues \u2192 ACCOUNT.\n- BILLING: Money-related issues \u2014 refund requests, duplicate/incorrect charges, price changes on bills, payment problems.\n- SHIPPING: Delivery/logistics issues WITHOUT an explicit refund or billing request \u2014 wrong-address delivery, tracking number problems, non-delivery complaints where no refund is requested.\n- TECH: Pure technical problems NOT tied to login/account access \u2014 bugs, errors (e.g., HTTP 500 on checkout, broken search filters), app/site malfunction, feature defects.\n\nEDGE-CASE / PRECEDENCE rules (very important):\n- Classify by what the customer explicitly asks for, not the underlying cause. If they request a refund, label BILLING even if triggered by shipping/tracking (e.g., \"tracking number does not work, so I want a refund\" \u2192 BILLING).\n- Delivery issue WITHOUT refund request \u2192 SHIPPING.\n- Delivery issue WITH refund request \u2192 BILLING.\n- Technical errors/bugs \u2192 TECH, UNLESS the error occurs specifically at login/account access \u2192 ACCOUNT.\n- General inquiries, casual feedback, praise, recommendations \u2192 OTHER.\n- Do not invent labels, sub-labels, or secondary tags.\n\nPRIORITY rules:\n- HIGH: any explicit urgency word/phrase (\"asap\", \"today\", \"immediately\", \"handle it immediately\", \"fix this today\", \"I need this asap\"), OR any message containing an exclamation mark (\"!\"), OR otherwise demanding prompt attention. HIGH overrides all defaults regardless of label.\n- NORMAL: standard messages with no urgency markers.\n- LOW: low-urgency, non-time-sensitive requests. IMPORTANT: routine requests without urgency cues \u2014 such as a plain account deletion (\"please delete my account\" with no urgency markers) or a standard login/two-factor code delivery problem with no urgency cues \u2014 are LOW, not NORMAL. Use LOW specifically for these low-urgency account-management/access requests when no urgency or premium cue is present.\n\nCRITICAL OVERRIDE \u2014 \"premium member\" \u2192 HIGH:\n- Any message mentioning \"premium member\" (or similar premium status) forces priority HIGH, regardless of label and regardless of whether other urgency cues appear. Do not downgrade a premium-member message to NORMAL or LOW.\n  - e.g., \"why did the price go up on my last bill. I am a premium member.\" \u2192 BILLING/HIGH\n  - e.g., \"can you recommend a gift. I am a premium member.\" \u2192 OTHER/HIGH\n  - e.g., \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH\n\nPriority is independent of label. Urgency cues and the premium-member rule always determine priority:\n- Opening-hours question: with urgency/! \u2192 OTHER/HIGH; standard \u2192 OTHER/NORMAL.\n- Billing price question: no urgency \u2192 BILLING/NORMAL; with urgency or \"premium member\" \u2192 BILLING/HIGH.\n- Account access issue with urgency \u2192 ACCOUNT/HIGH; no urgency \u2192 ACCOUNT/LOW.\n- Account deletion: no urgency \u2192 ACCOUNT/LOW; with urgency/\"premium member\" \u2192 ACCOUNT/HIGH.\n- Duplicate-charge complaint with urgency \u2192 BILLING/HIGH.\n- \"Page freezes after login\": no urgency \u2192 ACCOUNT/LOW; with urgency/\"premium member\" \u2192 ACCOUNT/HIGH.\n\nOutput only the single `LABEL/PRIORITY` line \u2014 no prose, no reasoning, no commentary.",
+ "val_scores": [
+  0.0,
+  0.775,
+  0.7375,
+  0.825,
+  0.925,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 350
+}

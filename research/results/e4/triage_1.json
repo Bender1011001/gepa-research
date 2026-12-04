@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 1,
+ "test": 0.8833333333333333,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 5,
+ "best_prompt": "Read the customer support message and categorize it.\n\nRespond with exactly two fields in the format LABEL/PRIORITY, where:\n- LABEL is one of the fixed category labels: BILLING, ACCOUNT, SHIPPING, TECH, or OTHER.\n- PRIORITY is one of: NORMAL or HIGH.\n\nRules for assigning LABEL:\n- BILLING: refund requests, duplicate charges, wrong prices on bills/invoices, and delivery problems where the customer explicitly asks for a refund (e.g., parcel lost and refund requested, package not arrived with refund request).\n- SHIPPING: delivery/logistics problems that are NOT refund requests, e.g., delivery left at the wrong address, courier issues, tracking problems (when no refund is requested).\n- ACCOUNT: password reset problems, login/page freezing issues, two-factor authentication (2FA) codes not arriving, account deletion requests, and other account access/management issues.\n- TECH: product/feature bugs, e.g., bugs in search filters, broken functionality.\n- OTHER: general informational inquiries such as questions about business hours, product recommendations, even if the customer mentions premium membership.\n\nRules for assigning PRIORITY:\n- HIGH: only when the message contains explicit urgency language, e.g., \"fix this today\", \"I need this asap\", \"handle it immediately\", or mentions of premium membership (membership mentions are treated as an urgency signal for priority purposes).\n- NORMAL: no urgency signal present (no explicit urgency wording and no premium membership mention).\n\nOutput format requirements:\n- Return ONLY the label and priority joined by a slash, e.g., BILLING/HIGH.\n- Do NOT include explanations, categories in prose, bullet points, or routing suggestions. Only the single LABEL/PRIORITY token.\n\nExamples:\n- \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/NORMAL\n- \"Hey team, delivery was left at the wrong address.\" \u2192 SHIPPING/NORMAL\n- \"Hey team, there is a bug in the search filter.\" \u2192 TECH/NORMAL\n- \"Hi, why did the price go up on my last bill. I am a premium member.\" \u2192 BILLING/HIGH\n- \"Good morning. my invoice shows the wrong price.\" \u2192 BILLING/NORMAL\n- \"Hey team, I was charged twice for my order! I need this asap.\" \u2192 BILLING/HIGH\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hey team, can you recommend a gift. I am a premium member.\" \u2192 OTHER/HIGH",
+ "val_scores": [
+  0.0,
+  0.6375,
+  0.775,
+  0.85,
+  0.8875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 300
+}

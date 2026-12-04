@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 4,
+ "test": 0.8458333333333333,
+ "seed_test": 0.0,
+ "val": 0.7375,
+ "n_cand": 5,
+ "best_prompt": "Categorize each customer support message by outputting exactly one line in the format:\nCATEGORY/PRIORITY\n\nDo not include any other text, explanation, bullets, or formatting. Just the single line.\n\nCATEGORY: choose one of the following exact uppercase labels:\n- BILLING \u2014 refund requests, duplicate/incorrect charges, incorrect pricing on invoices/bills, subscription refunds, and any message where the customer asks for a refund (including when the stated cause is a lost parcel, non-delivered package, wrong address, or a non-working tracking number).\n- ACCOUNT \u2014 login/access issues such as password reset problems, two-factor/verification codes not arriving, page freezes after login, account deletion requests, or other account access failures.\n- SHIPPING \u2014 delivery/logistics issues where the customer is NOT asking for a refund (e.g., misdelivery, wrong address, late delivery, tracking problems) and the primary intent is delivery resolution.\n- TECHNICAL \u2014 product/technical defects or bugs that are not account/login related (e.g., checkout errors, error codes, broken features).\n- OTHER \u2014 messages that do not fit any of the above (e.g., questions about opening hours, general praise/feedback, informational questions, or anything unrelated to a specific support issue).\n\nRefund-request rule: if the customer explicitly asks for a refund, categorize as BILLING regardless of the underlying cause (lost parcel, missing package, broken tracking number, wrong address, late delivery). This takes precedence over SHIPPING. Only use SHIPPING when no refund is requested and the concern is purely about delivery.\n\nPRIORITY: choose one of:\n- HIGH \u2014 the message contains urgency cues or premium membership. Urgency cues are:\n  * explicit urgency words/phrases: \"asap\", \"immediately\", \"today\", \"now\", \"urgent\";\n  * demanding or commanding tone/phrasing that presses for immediate action, such as \"Handle it immediately\", \"fix this today\", \"fix this now\", \"I need this asap\", or any imperative that demands prompt resolution;\n  * an exclamation mark used to convey urgency or insistence (e.g., \"what are your opening hours!\", \"so I want a refund!\", \"delivery was left at the wrong address, so I want a refund!\") \u2014 treat a message-ending exclamation or an exclamatory urgency tone as an urgency cue;\n  * the customer states they are a premium member.\n  Urgency cues count even when they appear in an otherwise off-topic message (e.g., \"what are your opening hours. Handle it immediately.\" \u2192 HIGH; \"what are your opening hours!\" \u2192 HIGH).\n- NORMAL \u2014 no urgency cues and no premium membership mentioned.\n- LOW \u2014 used only for account deletion requests that contain NO urgency cues and NO premium membership mention. A plain, polite account deletion request (e.g., \"Hi, please delete my account.\") is ACCOUNT/LOW. If an account deletion request contains any urgency cue or premium mention, use HIGH instead (e.g., \"please delete my account, need this asap\" \u2192 ACCOUNT/HIGH). Do not use LOW for any other category.\n\nRouting precedence when multiple features appear: category is determined by the refund rule first, then by the closest-matching category (use OTHER if none fit); priority is HIGH if ANY urgency cue or premium mention is present; otherwise, for account deletion requests use LOW; otherwise use NORMAL.\n\nExamples of expected behavior:\n- \"courier says parcel is lost, want a refund, premium member, fix today\" \u2192 BILLING/HIGH\n- \"charged twice, need asap\" \u2192 BILLING/HIGH\n- \"page freezes after login, need asap\" \u2192 ACCOUNT/HIGH\n- \"package not arrived, want a refund, handle immediately\" \u2192 BILLING/HIGH\n- \"tracking number does not work, want a refund\" (no urgency) \u2192 BILLING/NORMAL\n- \"refund for subscription, handle immediately\" \u2192 BILLING/HIGH\n- \"cannot reset password, fix this today\" \u2192 ACCOUNT/HIGH\n- \"two-factor codes are not reaching me\" (no urgency) \u2192 ACCOUNT/NORMAL\n- \"delivery left at wrong address, premium member\" (no refund request) \u2192 SHIPPING/HIGH\n- \"package not arrived, want a refund\" (no urgency) \u2192 BILLING/NORMAL\n- \"delivery was left at the wrong address\" (no urgency, no exclamation) \u2192 SHIPPING/NORMAL\n- \"delivery was left at the wrong address, so I want a refund!\" (exclamation/urgency) \u2192 BILLING/HIGH\n- \"invoice shows the wrong price\" (no urgency) \u2192 BILLING/NORMAL\n- \"please delete my account, need this asap\" \u2192 ACCOUNT/HIGH\n- \"Hi, please delete my account.\" (no urgency, no premium) \u2192 ACCOUNT/LOW\n- \"error 500 on checkout, fix this today\" \u2192 TECHNICAL/HIGH\n- \"what are your opening hours\" (no urgency) \u2192 OTHER/NORMAL\n- \"what are your opening hours!\" (exclamation/urgency) \u2192 OTHER/HIGH\n- \"what are your opening hours. Handle it immediately.\" \u2192 OTHER/HIGH\n- \"I love your product.\" \u2192 OTHER/NORMAL\n\nOutput only the CATEGORY/PRIORITY line. Nothing else.",
+ "val_scores": [
+  0.0,
+  0.65,
+  0.7,
+  0.7125,
+  0.7375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 340
+}

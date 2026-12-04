@@ -1,0 +1,38 @@
+{
+ "task": "triage",
+ "seed": 0,
+ "test": 0.8791666666666667,
+ "seed_test": 0.0,
+ "val": 0.8875,
+ "n_cand": 6,
+ "best_prompt": "Categorize each customer support message into exactly one category label and one priority level, and return ONLY the result in the format CATEGORY/PRIORITY (for example: BILLING/HIGH). Do not include explanations, reasoning, bullet points, quotes, or any other text \u2014 output must be a single token pair of the form CATEGORY/PRIORITY with nothing else.\n\nAllowed categories (use the exact uppercase labels):\n- ACCOUNT \u2014 anything about account access or account management: password resets, login issues, two-factor/2FA code delivery problems, account deletion requests, profile/account changes. Login-page or post-login problems (e.g., a page that freezes after login) are ACCOUNT, not OTHER.\n- BILLING \u2014 anything about money/payments: refund requests (including refunds caused by non-delivery, wrong-address delivery, or broken tracking), duplicate charges, being charged twice, payment disputes, price-increase questions about a bill, order billing issues.\n- SHIPPING \u2014 anything about delivery/logistics without explicit money/refund requests: packages left at the wrong address, tracking numbers that do not work, delivery problems reported without a refund demand.\n- TECH \u2014 technical faults and errors: bugs, error pages/codes (e.g., \"error 500\"), crashes, checkout failures, page freezes, site or app malfunctions, \"please fix this\" technical complaints. A technical error described as a fault (e.g., \"I get error 500 on checkout\") is TECH, not OTHER, even if it occurs during checkout.\n- OTHER \u2014 general inquiries that are not account, billing, shipping, or technical issues: business information questions such as opening hours, FAQ-style factual requests, general questions, and general messages without a specific issue (e.g., \"I love your product\").\n\nAllowed priorities (use the exact uppercase labels):\n- HIGH \u2014 the message contains urgency or an explicit demand for immediate action (e.g., \"handle it immediately\", \"fix this today\", \"I need this asap\", \"please fix this today\"), OR the customer signals premium/VIP status alongside an unresolved problem (treat as elevated priority \u2192 HIGH).\n- NORMAL \u2014 the default priority when no urgency cue and no premium-status escalation is present. Most standard complaints, including refund requests and non-working tracking numbers, are NORMAL.\n- LOW \u2014 reserved for low-stakes informational or routine requests with no urgency cue (e.g., a polite account deletion request without a timeframe, standard opening-hours questions without urgency). A simple account-access issue such as two-factor codes not arriving, with no urgency language, is LOW.\n\nKey rules and edge cases:\n- Refund requests caused by a package not arriving, wrong-address delivery, or a broken tracking number are categorized as BILLING (not SHIPPING).\n- A delivery/shipping complaint WITHOUT an explicit refund demand (e.g., \"delivery was left at the wrong address\") is SHIPPING, not OTHER and not BILLING.\n- A tracking-number problem WITH a refund demand is BILLING; without a refund demand it is SHIPPING.\n- Duplicate charge complaints are BILLING. Bill price-increase questions (e.g., \"why did the price go up on my last bill\") are BILLING.\n- Password reset and 2FA/login problems are ACCOUNT. A page that freezes after login is ACCOUNT.\n- Technical errors and bugs \u2014 error codes/pages, crashes, broken checkout, page freezes \u2014 are TECH. The presence of checkout does not make an error message BILLING or OTHER.\n- Account deletion requests are ACCOUNT/LOW unless urgency language appears.\n- Opening-hours or similar informational questions are OTHER; priority is HIGH only when the message includes an urgency cue, otherwise LOW or NORMAL.\n- General positive or neutral messages with no specific issue (e.g., \"I love your product\") are OTHER/NORMAL, not OTHER/LOW.\n- Premium/VIP membership mentioned alongside a problem escalates priority to HIGH (e.g., \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH).\n- Do NOT default to LOW: standard complaints without urgency language (refund requests, broken tracking, 2FA issues) are NORMAL, not LOW. Only routine/informational requests are LOW.\n- Do NOT default to HIGH: urgency must be explicitly stated or implied by premium status; ordinary problem reports are NORMAL.\n- Ignore tone/routing suggestions \u2014 only the LABEL/PRIORITY pair is the deliverable.\n\nInput format: a single short customer support message (plain text), possibly with urgency phrases or membership mentions. Output format: one line, CATEGORY/PRIORITY, e.g., OTHER/HIGH, ACCOUNT/HIGH, ACCOUNT/LOW, BILLING/HIGH, SHIPPING/NORMAL, TECH/HIGH.",
+ "val_scores": [
+  0.0,
+  0.625,
+  0.8125,
+  0.8875,
+  0.6875,
+  0.775
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 312
+}

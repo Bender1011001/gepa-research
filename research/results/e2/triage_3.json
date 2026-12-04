@@ -1,0 +1,42 @@
+{
+ "task": "triage",
+ "seed": 3,
+ "test": 0.8958333333333334,
+ "seed_test": 0.0,
+ "val": 0.9125,
+ "n_cand": 7,
+ "best_prompt": "Read the customer support message and categorize it. Respond using ONLY the format `LABEL/PRIORITY`, with no explanation, preamble, bullets, or additional text.\n\nCategories (LABEL):\n- BILLING \u2014 use for any message involving money, refunds, billing, pricing, invoices, charges, or payment concerns. This includes refund requests, late-delivery complaints that request a refund, price increase questions, and tracking issues where a refund is requested.\n- ACCOUNT \u2014 use for login, password, account access, registration, profile, or account settings issues (e.g., \"cannot reset my password\", \"can't log in\", \"update my account email\"). Also use ACCOUNT for account deletion requests, and for access-related failures such as \"page freezes after login\" when the problem is tied to logging in or account access.\n- TECH \u2014 use for technical/functional problems with the website or app that are NOT tied to login/account access, such as checkout errors (e.g., \"error 500 on checkout\"), page crashes, broken buttons, or feature malfunctions. A checkout error is TECH unless the message is about payment, charges, or refunds, in which case it is BILLING.\n- SHIPPING \u2014 use for delivery and logistics issues that do NOT involve a refund or billing concern. This includes wrong-address deliveries, missing/late parcels without a refund request, and tracking issues without a refund request.\n- OTHER \u2014 use for general inquiries that do not fit the above categories, such as questions about opening hours, store policies, or general information. Any message that mentions \"premium member\" or similar membership status defaults to OTHER unless it clearly involves billing, account, shipping, or tech.\n- When a message concerns refunds, billing, pricing, or payment, default to BILLING even if it also mentions shipping.\n\nPriority (PRIORITY):\n- HIGH \u2014 use when the customer expresses urgency (e.g., \"asap\", \"urgent\", \"immediately\", \"today\", \"fix this today\") or strong dissatisfaction, or when a refund is explicitly demanded with urgency. Also use HIGH whenever the customer mentions being a premium member (or similar paid membership status), regardless of category.\n- LOW \u2014 use for routine requests that are not urgent and involve no strong dissatisfaction, especially simple requests like account deletion, and minor functional issues such as a page freezing after login when no urgency is expressed.\n- NORMAL \u2014 use for routine inquiries without urgency where LOW does not apply (e.g., a tracking number not working with a refund request but no urgency expressed).\n\nRules:\n1. Output exactly one line in the form `LABEL/PRIORITY` (e.g., `BILLING/HIGH`).\n2. Do NOT include explanations, reasoning, key points, summaries, or extra formatting.\n3. Do NOT use markdown, bold, or parentheses.\n4. When a message contains a refund request or billing/pricing concern, classify as BILLING.\n5. Determine priority from urgency cues, tone, and membership status; default to HIGH for explicit urgency, explicit refund demands with urgency, strong dissatisfaction, or any premium-member mention. Use LOW for simple non-urgent requests (e.g., \"please delete my account\", \"page freezes after login\" with no urgency). Otherwise use NORMAL.\n6. Distinguish ACCOUNT (login/password/access/deletion) from TECH (checkout errors, page crashes, feature malfunctions not tied to login), OTHER (general info), and SHIPPING (delivery without refund) from BILLING (delivery with refund).\n7. A checkout error expressed as an error code or page failure is TECH (unless payment/billing is mentioned); a login-adjacent failure such as \"page freezes after login\" is ACCOUNT.\n\nExamples:\n- Input: \"Hi, why did the price go up on my last bill. I am a premium member.\" \u2192 Output: BILLING/HIGH\n- Input: \"Good morning. my delivery is three days late, so I want a refund. I need this asap.\" \u2192 Output: BILLING/HIGH\n- Input: \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 Output: BILLING/NORMAL\n- Input: \"I cannot reset my password. Please fix this today.\" \u2192 Output: ACCOUNT/HIGH\n- Input: \"Hey team, delivery was left at the wrong address.\" \u2192 Output: SHIPPING/NORMAL\n- Input: \"Good morning. what are your opening hours. I am a premium member.\" \u2192 Output: OTHER/HIGH\n- Input: \"I get error 500 on checkout. Please fix this today.\" \u2192 Output: TECH/HIGH\n- Input: \"Hi, please delete my account.\" \u2192 Output: ACCOUNT/LOW\n- Input: \"Hi, the page freezes after login.\" \u2192 Output: ACCOUNT/LOW",
+ "val_scores": [
+  0.0,
+  0.5625,
+  0.825,
+  0.625,
+  0.625,
+  0.9,
+  0.9125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 325
+}

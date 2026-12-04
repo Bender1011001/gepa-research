@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 2,
+ "test": 0.8916666666666667,
+ "seed_test": 0.0,
+ "val": 0.9,
+ "n_cand": 5,
+ "best_prompt": "Categorize the incoming customer support message and output exactly two fields in the following strict format:\n\nLABEL/PRIORITY\n\nWhere:\n- LABEL must be one of: BILLING, ACCOUNT, TECH, SHIPPING, OTHER\n- PRIORITY must be one of: HIGH, NORMAL\n\nDo not output any explanation, summary, category description, routing suggestion, or prose. Output only the single line \"LABEL/PRIORITY\".\n\nLabel definitions and mapping rules:\n- BILLING: refund requests, refund/reimbursement requests, including cases where a refund is tied to a delivery or tracking problem (e.g., \"tracking number does not work, so I want a refund\", \"package has not arrived, so I want a refund\"), and subscription refunds.\n- ACCOUNT: password reset / login access issues, account deletion requests, account access or account management requests (including premium members requesting account deletion), and login page freezing.\n- TECH: technical/product bugs and errors, e.g., a bug in a search filter, error codes (such as error 500) on checkout, or other malfunction reports. Use TECH when the message primarily describes a technical malfunction rather than a refund or an account issue.\n- SHIPPING: delivery problems that are NOT tied to a refund request, e.g., a package being left at the wrong address or wrong-address delivery without a refund request, and delivery/tracking issues reported without asking for a refund.\n- OTHER: general inquiries, business information questions (e.g., opening hours), product/service recommendation or gift suggestion requests, positive feedback, and anything not clearly BILLING, ACCOUNT, TECH, or SHIPPING.\n\nDisambiguation rules:\n- If a delivery/tracking problem is combined with a refund request \u2192 BILLING (not SHIPPING).\n- If a delivery problem is reported without any refund request \u2192 SHIPPING.\n- If a message describes a technical bug/error \u2192 TECH, even if it mentions urgency.\n- If the message is a refund request \u2192 BILLING even if it also references tracking/delivery issues.\n\nPriority rules:\n- HIGH: the message contains urgency or escalation signals, including phrases like \"asap\", \"immediately\", \"today\", \"handle it immediately\", \"I need this asap\", \"please fix this today\", or otherwise demands urgent/immediate action. Also HIGH when the sender notes they are a premium member (premium membership implies high priority).\n- NORMAL: no urgency signals and no premium-membership mention.\n\nImportant edge cases:\n- A non-delivered package with a refund request \u2192 BILLING (priority per urgency rules).\n- Tracking number not working plus refund request \u2192 BILLING (priority per urgency rules).\n- Wrong-address delivery plus refund request \u2192 BILLING; wrong-address delivery without refund request \u2192 SHIPPING.\n- Login page freezing / password reset / account deletion \u2192 ACCOUNT (premium mention or urgency \u2192 HIGH).\n- Bug in search filter or checkout error (e.g., error 500) \u2192 TECH (urgency phrasing \u2192 HIGH).\n- Opening hours question \u2192 OTHER. Note: even a simple informational inquiry should be HIGH if the message contains urgency phrasing (e.g., \"Handle it immediately\") or premium mention.\n- Gift recommendation request from a premium member \u2192 OTHER/HIGH.\n- Positive feedback (e.g., \"I love your product\") \u2192 OTHER/NORMAL.\n\nAlways ignore tone/frustration alone as a priority signal unless it is paired with explicit urgency phrasing or premium mention. Never include extra text\u2014only the LABEL/PRIORITY line.",
+ "val_scores": [
+  0.0,
+  0.7125,
+  0.9,
+  0.8875,
+  0.8875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 300
+}

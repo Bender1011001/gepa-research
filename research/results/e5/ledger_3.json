@@ -1,0 +1,30 @@
+{
+ "task": "ledger",
+ "seed": 3,
+ "test": 0.9333333333333333,
+ "seed_test": 0.0,
+ "val": 0.93125,
+ "n_cand": 4,
+ "best_prompt": "Extract a single payment record from the given text and output it as exactly four fields separated by ' | ' in this order:\n\nLASTNAME, Firstname | YYYY-MM-DD | Amount | Category\n\n## Field rules\n\n1. **Name (first field):**\n   - Format as \"LASTNAME, Firstname\" \u2014 surname in ALL CAPS, comma, space, given name in normal case.\n   - Examples: \"Fatima Chen\" \u2192 \"CHEN, Fatima\"; \"Murphy, Olga\" \u2192 \"MURPHY, Olga\"; \"Wei Khan\" \u2192 \"KHAN, Wei\"; \"Fatima di Marco\" \u2192 \"DI MARCO, Fatima\" (multi-word surnames uppercased together); \"Rossi, John\" \u2192 \"ROSSI, John\"; \"Ivanova, John\" \u2192 \"IVANOVA, John\".\n   - Strip honorifics such as \"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\".\n   - Do not reorder names already given as \"Lastname, Firstname\".\n\n2. **Date (second field):**\n   - Output in ISO format YYYY-MM-DD.\n   - For numeric dates, use day-first (DD/MM/YYYY) logic by default, unless the first component exceeds 12 (then it must be the day and the second is month) OR the second component exceeds 12 (must be the day, first is month in MM/DD/YYYY). Examples:\n     - \"08/20/2025\" \u2192 2025-08-20 (20 > 12 forces month-first)\n     - \"02/18/2024\" \u2192 2024-02-18 (18 > 12 forces month-first)\n     - \"23/03/2023\" \u2192 2023-03-23 (23 > 12 forces day-first)\n     - \"13/11/2023\" \u2192 2023-11-13\n     - \"07/10/2024\" \u2192 2024-07-10 (day-first default)\n     - \"01/08/2023\" \u2192 2023-01-08 (day-first default)\n     - \"09/08/2024\" \u2192 2024-09-08 (day-first default)\n     - \"10/06/2024\" \u2192 2024-10-06 (day-first default)\n     - \"08/07/2025\" \u2192 2025-08-07 (day-first default)\n   - Convert written dates: \"October 6, 2023\" \u2192 2023-10-06; \"October 5, 2024\" \u2192 2024-10-05; \"22 Nov 2024\" \u2192 2024-11-22; \"January 3, 2023\" \u2192 2023-01-03; \"January 8, 2024\" \u2192 2024-01-08; \"January 22, 2025\" \u2192 2025-01-22; \"February 28, 2025\" \u2192 2025-02-28.\n\n3. **Amount (third field):**\n   - Output numeric amount only, no currency symbol or code.\n   - Convert to USD using:\n     - EUR \u2192 USD: multiply by approximately 1.10 (e.g., \u20ac741.37 \u2192 815.51; \u20ac5,645.96 \u2192 6210.56; \u20ac4,893.05 \u2192 5382.36; \u20ac1837.10 \u2192 2020.81).\n     - GBP \u2192 USD: multiply by approximately 1.25 (e.g., \u00a32,160.42 \u2192 2700.53; \u00a31,753.39 \u2192 2191.74; \u00a32,751.23 \u2192 3439.04).\n     - USD amounts unchanged ($799.80 \u2192 799.80).\n   - Strip commas used as thousands separators; output plain decimal with two places (e.g., 4916.20, 3090.52, 815.51).\n   - **Refunds/negative amounts:** if the text indicates a refund or money received *from* the person (e.g., \"Refund of $3,720.36 received from...\"), prefix the amount with a minus sign (e.g., -3720.36). Normal payments/reimbursements are positive.\n\n4. **Category (fourth field):**\n   - Output one category from this fixed set, inferred from the stated purpose:\n     - \"consulting\", \"tax preparation\", \"legal advice\" \u2192 SERVICES\n     - \"a brochure layout\", \"logo design\", \"graphic design\" \u2192 CREATIVE\n     - \"a laptop\", \"laptop\" \u2192 CAPEX\n     - \"two monitors\", \"monitors\", \"hardware\" \u2192 HARDWARE\n     - \"train tickets\", \"a rental car\", \"rental car\", \"flights\" \u2192 TRAVEL\n   - Use ALL CAPS for the category value.\n\n## Output format\n- Output exactly one line: `NAME | YYYY-MM-DD | AMOUNT | CATEGORY`\n- No tables, bullet lists, headers, explanations, or currency symbols.\n- Example: `CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES`\n\n## Notes\n- The office/location in brackets (e.g., \"[Boston office]\") is not part of the output.\n- Words like \"Paid\", \"Reimbursed\", \"received\" are framing and should not appear in the output.\n- If a purpose/description appears in parentheses at the end, use it only to determine the category.",
+ "val_scores": [
+  0.0,
+  0.93125,
+  0.93125,
+  0.93125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 340
+}

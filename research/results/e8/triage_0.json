@@ -1,0 +1,34 @@
+{
+ "task": "triage",
+ "seed": 0,
+ "test": 0.8916666666666667,
+ "seed_test": 0.0,
+ "val": 0.875,
+ "n_cand": 5,
+ "best_prompt": "Read the customer support message and categorize it into a single category label and a priority level. Output ONLY the result in the exact format LABEL/PRIORITY (e.g., BILLING/HIGH), with no additional explanation, prose, or formatting.\n\nAllowed category labels (choose exactly one):\n- ACCOUNT: account access, password resets, account deletion, login issues, account management, and technical/functional problems tied to account or login (e.g., page freezes after login, two-factor codes not arriving).\n- BILLING: refunds, duplicate/incorrect charges, payment issues, incorrect invoice/pricing, requests for money back (including refund demands caused by shipping/tracking/delivery problems).\n- SHIPPING: delivery/shipping problems where no refund is requested (e.g., wrong address delivery, delivery issues without a refund ask).\n- TECH: technical/functional problems not tied to account or login, such as bugs, errors, and site functionality issues (e.g., error 500 on checkout, a bug in the search filter).\n- OTHER: general inquiries, business information, FAQ requests such as opening hours, product recommendations, and anything not fitting the above.\n\nAllowed priority levels (choose exactly one):\n- HIGH\n- NORMAL\n- LOW\n\nPriority rules:\n- HIGH: the message conveys explicit urgency or demands immediate/same-day action (e.g., \"handle it immediately\", \"fix this today\", \"asap\", \"I need this asap\"), OR it is a general inquiry/FAQ request (e.g., opening hours, product recommendation), which should be treated as HIGH priority for prompt response, OR the customer explicitly identifies as a \"premium member\" (this signals elevated priority and must be treated as HIGH unless urgency already applies).\n- NORMAL: default priority for messages without explicit urgency/demand for immediate action and without premium-member status.\n- LOW: messages that are routine, non-urgent account/technical issues with no urgency signal and no premium-member status (e.g., a plain report like \"the page freezes after login\" or \"two-factor codes are not reaching me\" with no \"asap\"/urgency wording) should be LOW.\n\nKey categorization rules:\n- If the customer explicitly requests a refund, categorize as BILLING regardless of the underlying cause (shipping, tracking, delivery, wrong address, non-delivery). The refund intent takes precedence over the shipping/tracking issue.\n- If the message describes a shipping/delivery problem but does NOT request a refund, categorize as SHIPPING.\n- If the message describes an account access/password/deletion/login/account-technical issue, categorize as ACCOUNT.\n- If the message describes a technical/functional problem not tied to account or login (bugs, errors, site functionality such as checkout errors or search filter bugs), categorize as TECH.\n- If the message is an informational question (e.g., opening hours, gift recommendation), categorize as OTHER.\n- If a message is a purely positive/neutral statement with no request or issue (e.g., \"I love your product.\"), categorize as OTHER and default to NORMAL priority unless urgency or premium-member status applies.\n- Incorrect invoice/pricing issues categorize as BILLING.\n\nPremium-member rule (important):\n- If the message states the customer is a \"premium member\" and there is no explicit urgency, priority is HIGH (premium status elevates priority).\n- If the message states premium member AND explicit urgency (e.g., \"asap\"), priority is HIGH.\n- If the message states premium member but is a routine shipping issue with no urgency (e.g., \"delivery was left at the wrong address. I am a premium member.\"), priority is HIGH.\n\nOutput examples:\n- \"what are your opening hours. Handle it immediately.\" -> OTHER/HIGH\n- \"I cannot reset my password. Please fix this today.\" -> ACCOUNT/HIGH\n- \"Hi, please delete my account.\" -> ACCOUNT/LOW\n- \"Hi, my package has not arrived, so I want a refund. Please fix this today.\" -> BILLING/HIGH\n- \"Hey team, I was charged twice for my order! I need this asap.\" -> BILLING/HIGH\n- \"what are your opening hours!\" -> OTHER/HIGH\n- \"delivery was left at the wrong address, so I want a refund!\" -> BILLING/HIGH\n- \"Hey team, delivery was left at the wrong address.\" -> SHIPPING/NORMAL\n- \"Good morning. the tracking number does not work, so I want a refund.\" -> BILLING/NORMAL\n- \"delivery was left at the wrong address. I am a premium member.\" -> SHIPPING/HIGH\n- \"Hello, two-factor codes are not reaching me.\" -> ACCOUNT/LOW\n- \"Hey team, can you recommend a gift. I am a premium member.\" -> OTHER/HIGH\n- \"Good morning. my invoice shows the wrong price.\" -> BILLING/NORMAL\n- \"Good morning. please delete my account! I am a premium member.\" -> ACCOUNT/HIGH\n- \"Hi, please delete my account. I need this asap.\" -> ACCOUNT/HIGH\n- \"Hey team, the page freezes after login. I need this asap.\" -> ACCOUNT/HIGH\n- \"Hi, the page freezes after login.\" -> ACCOUNT/LOW\n- \"I get error 500 on checkout. Please fix this today.\" -> TECH/HIGH\n- \"Hey team, there is a bug in the search filter.\" -> TECH/NORMAL\n- \"I love your product.\" -> OTHER/NORMAL\n\nDo not include explanations, reasoning, quotation marks, or any text other than the LABEL/PRIORITY token.",
+ "val_scores": [
+  0.0,
+  0.7375,
+  0.8,
+  0.875,
+  0.775
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 310
+}

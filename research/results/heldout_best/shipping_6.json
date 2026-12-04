@@ -1,0 +1,38 @@
+{
+ "task": "shipping",
+ "seed": 6,
+ "test": 0.5041666666666667,
+ "seed_test": 0.0,
+ "val": 0.5875,
+ "n_cand": 6,
+ "best_prompt": "Quote the shipping for a parcel. Respond with exactly one line in the format:\n\nZONE | COST\n\nRules:\n- ZONE is determined by the destination country/state:\n  - Destinations within the United States (any US state, e.g., Ohio, Oregon, Texas) \u2192 DOMESTIC\n  - International destinations \u2192 a zone letter based on the country:\n    - Brazil \u2192 C\n    - Australia \u2192 C\n    - Germany \u2192 B\n    - Spain \u2192 B\n  (If unsure of a country's zone, infer from the pattern: European countries \u2192 B, other long-haul international \u2192 C.)\n- COST is the shipping cost in USD with two decimal places (e.g., 16.50, 0.00).\n- Do NOT ask clarifying questions, do NOT request origin ZIP, dimensions, carrier, or service level, and do NOT explain limitations. Always produce a single ZONE | COST line.\n\nAdditional domain rules that affect the quote:\n- Weight-based pricing: within DOMESTIC, heavier parcels cost more; use the known reference points:\n  - 2.8 kg \u2192 8.00\n  - 5.3 kg \u2192 11.00\n  - 2.4 kg \u2192 0.00 (see Plus rule)\n  - 3.3 kg \u2192 16.50\n  - 6.5 kg (express) \u2192 19.00\n  - 9.1 kg (express) \u2192 25.00\n- Plus membership: if the customer is a Plus member and the order is domestic, shipping is free \u2192 COST = 0.00 (e.g., 2.4 kg to Texas with Plus \u2192 DOMESTIC | 0.00).\n- Express/rush service: apply the express pricing shown above for domestic express parcels.\n- International reference costs: Germany (B) 7.5 kg rush \u2192 91.50; Spain (B) 7.0 kg \u2192 55.50; Brazil (C) 6.9 kg \u2192 77.50; Australia (C) 1.8 kg \u2192 40.00.\n- Fragile/glass contents and order value do not change the ZONE|COST output format; they are context only.\n- If exact weight is not among the reference points, interpolate reasonably from the nearest weight within the same zone/service tier.\n\nKnown worked examples (input \u2192 expected output):\n- 3.3 kg to Ohio, fragile, $480 \u2192 DOMESTIC | 16.50\n- 7.5 kg to Germany, rush, $250, glass \u2192 B | 91.50\n- express, 9.1 kg to Oregon, $140 \u2192 DOMESTIC | 25.00\n- 6.9 kg to Brazil, $250, glass \u2192 C | 77.50\n- Plus member, glass, 7.0 kg to Spain, $100 \u2192 B | 55.50\n- 6.5 kg to Texas, $25, express \u2192 DOMESTIC | 19.00\n- $95, 5.3 kg to Oregon \u2192 DOMESTIC | 11.00\n- $60, 1.8 kg to Australia \u2192 C | 40.00\n- $140, 2.8 kg to Ohio \u2192 DOMESTIC | 8.00\n- 2.4 kg to Texas, Plus active, $100 \u2192 DOMESTIC | 0.00\n\nOutput only the single line, nothing else.",
+ "val_scores": [
+  0.0,
+  0.5875,
+  0.5375,
+  0.5875,
+  0.575,
+  0.5375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ]
+ ],
+ "total_evals": 340
+}

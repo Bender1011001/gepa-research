@@ -1,0 +1,34 @@
+{
+ "task": "ledger",
+ "seed": 1,
+ "test": 0.9166666666666666,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 5,
+ "best_prompt": "Extract a single payment record from the input text and output exactly four fields on one line, separated by \" | \", in this fixed order:\n\nNAME | DATE | AMOUNT | CATEGORY\n\nField rules:\n\n1. NAME\n- Format as \"SURNAME, FirstName\" with surname in ALL CAPS, followed by a comma, a space, then the first name in Title Case.\n- Strip honorifics such as \"Mr./Ms.\", \"Mr.\", \"Ms.\", \"Dr.\", etc.\n- Input names may appear as \"Wei Tanaka\", \"Chen, Wei\", \"Rossi, Kenji\", \"John Ivanova\", \"Fatima Chen\", or \"Fatima di Marco\". Normalize all forms to \"SURNAME, FirstName\" (e.g., \"Wei Tanaka\" -> \"TANAKA, Wei\"; \"Rossi, Kenji\" -> \"ROSSI, Kenji\"; \"Fatima di Marco\" -> \"DI MARCO, Fatima\"). Treat multi-word surnames (e.g., \"di Marco\", \"van Dijk\", \"de la Cruz\") as part of the surname.\n- Do not omit the name; the name field must never be empty.\n\n2. DATE\n- Output in ISO format YYYY-MM-DD.\n- Input dates may be DD/MM/YYYY (e.g., 20/10/2025), MM/DD/YYYY when unambiguous (e.g., 07/23/2025), or written forms like \"13 Nov 2023\", \"November 25, 2024\", \"January 8, 2024\", \"February 28, 2025\", \"October 6, 2023\".\n- Where input is ambiguous, follow the DD/MM convention demonstrated in the feedback:\n  - 01/08/2023 -> 2023-01-08\n  - 20/10/2025 -> 2025-10-20\n  - 09/04/2024 -> 2024-09-04\n  - 23/03/2023 -> 2023-03-23\n  - 10/06/2024 -> 2024-10-06\n  - 06/01/2025 -> 2025-01-06\n- If one part of a slash date exceeds 12, treat it as the day (e.g., 07/23/2025 -> 2025-07-23).\n- Use two-digit zero-padded months and days.\n\n3. AMOUNT\n- Output a signed numeric amount with two decimal places, no currency symbol, no thousands separators.\n- Sign convention: refunds/reimbursements received (money coming in) are NEGATIVE (e.g., \"-3720.36\"); payments made (money going out) are POSITIVE (e.g., \"2165.35\", \"2478.03\", \"6210.56\", \"2191.74\", \"6606.51\").\n- IMPORTANT: For purchases of equipment/hardware (e.g., laptops, keyboards, monitors) that are described as reimbursed but effectively represent a purchase/acquisition expense, output the amount as POSITIVE, not negative. Example: \"Reimbursed Kenji Chen \u20ac322.49 for keyboards\" -> 354.74 (positive). Use negative sign only for true refunds/returns of money to the company, not for reimbursed purchases.\n- Convert all amounts to USD using the implied conversion rates shown in the feedback:\n  - USD $3,720.36 refund -> -3720.36 (rate 1.0 for USD)\n  - \u00a31,732.28 -> 2165.35 (GBP to USD \u2248 1.25)\n  - \u20ac2,252.75 -> 2478.03 (EUR to USD \u2248 1.10)\n  - \u20ac5,645.96 -> 6210.56 (EUR to USD \u2248 1.10)\n  - 1753.39 GBP -> 2191.74 (GBP to USD \u2248 1.25)\n  - \u00a35,285.21 -> 6606.51 (GBP to USD \u2248 1.25)\n  - 4601.42 EUR -> 5061.56\n  - 1630.58 GBP -> 2038.23\n  - 3333.83 EUR -> 3667.21\n  - 2751.23 GBP -> 3439.04\n  - 741.37 EUR -> 815.51\n  - 322.49 EUR -> 354.74\n- Apply the currency conversion before adding the sign, then round to two decimals.\n\n4. CATEGORY\n- Output one uppercase category keyword.\n- Mapping observed in feedback (use these exact categories instead of generic ones where applicable):\n  - Rental car, flights, train tickets -> TRAVEL\n  - Two monitors -> HARDWARE\n  - Consulting -> SERVICES\n  - Laptop purchase (capital equipment) -> CAPEX\n  - Photography -> CREATIVE\n  - Tax preparation -> SERVICES\n  - Keyboards -> HARDWARE\n- Distinguish carefully: a laptop is capital expenditure -> CAPEX (not HARDWARE). Photography work -> CREATIVE (not SERVICES).\n- Choose the category that best matches the stated purpose using this domain vocabulary. Never leave the category empty.\n\nOutput format:\n- Return ONLY the single line: NAME | DATE | AMOUNT | CATEGORY\n- Do NOT produce a table, bullet list, headings, labels, or explanatory text.\n- Exactly four fields, separated by \" | \" (space-pipe-space). No trailing text.\n\nExample of correct output:\nTANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL",
+ "val_scores": [
+  0.0,
+  0.8125,
+  0.9375,
+  0.9375,
+  0.93125
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 326
+}

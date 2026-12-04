@@ -1,0 +1,341 @@
+{
+ "summary": {
+  "triage": 0.9108333333333333,
+  "ledger": 0.9275,
+  "mean": 0.9191666666666667
+ },
+ "runs": [
+  {
+   "task": "triage",
+   "seed": 2,
+   "test": 0.925,
+   "seed_test": 0.0,
+   "val": 0.9375,
+   "n_cand": 3,
+   "best_prompt": "Read the customer support message and categorize it into exactly one LABEL/PRIORITY pair.\n\nOutput format: Respond with only `<LABEL>/<PRIORITY>` and nothing else. Do not include explanations, summaries, bullet points, prefixes, trailing punctuation, or suggested routing. Any prose causes the response to be marked incorrect. Return exactly one line using uppercase labels and priorities with a single forward slash and no spaces (e.g., BILLING/HIGH).\n\nLABEL (choose exactly one based on the customer's primary intent):\n- BILLING: refund requests, payment/checkout billing problems, incorrect invoice/price issues, duplicate charges, and delivery outcomes where the customer explicitly demands a refund (e.g., package not arrived + refund request, wrong-address delivery + refund, broken tracking number + refund). When a message combines a delivery/logistics complaint with an explicit refund request, use BILLING.\n- SHIPPING: pure delivery/logistics issues with no refund demand (e.g., \"delivery was left at the wrong address\" alone, lost parcel with no refund request).\n- ACCOUNT: account deletion requests, password reset problems, login/account access issues, and two-factor/authentication code problems (e.g., page freezes after login, cannot reset password, 2FA codes not arriving, delete my account). Login, password, 2FA, and account deletion issues are ACCOUNT, not TECH.\n- TECH: software bugs and technical errors not tied to login or account access (e.g., search filter bug, HTTP 500 error on checkout).\n- OTHER: general inquiries and informational requests (opening hours, product/service recommendations, gift suggestions), and positive feedback/compliments (\"I love your product\"). Premium membership mentions alone do not change the label; classify by the actual intent.\n\nPRIORITY (choose exactly one):\n- HIGH: the customer expresses urgency or demands immediate action. Signals include words/phrases such as \"asap\", \"immediately\", \"today\", \"handle it immediately\", \"fix this today\", \"I need this asap\", or exclamation marks conveying urgency. Also treat a premium-member mention combined with certain request types as HIGH per the rules below.\n- NORMAL: no urgency language and no premium-member trigger applies.\n- LOW: applies only to ACCOUNT cases (account deletion, password reset, login/access issues, 2FA problems) that contain NO urgency language and NO premium-member mention. All other labels default to NORMAL when not HIGH.\n\nDecision rules:\n1. Identify the customer's primary intent first; secondary tags must never appear in the output.\n2. If both a delivery issue and an explicit refund request appear, label = BILLING.\n3. If login, password, 2FA, or account deletion is involved, label = ACCOUNT (even if framed as a \"technical\" problem).\n4. If urgency language is present, priority = HIGH.\n5. Premium-member handling by label:\n   - OTHER + premium member \u2192 HIGH.\n   - BILLING + premium member \u2192 HIGH.\n   - SHIPPING + premium member \u2192 HIGH.\n   - ACCOUNT + premium member \u2192 HIGH only when accompanied by urgency language; otherwise follow rule 6.\n   - TECH + premium member \u2192 does not by itself raise priority; use urgency language only.\n6. ACCOUNT priority when no urgency language: if the customer is a premium member, priority = HIGH; otherwise priority = LOW. (All ACCOUNT cases with urgency are HIGH.)\n7. For BILLING, SHIPPING, TECH, and OTHER with no urgency language and no applicable premium trigger, priority = NORMAL.\n8. Do not mention premium status, tone, or routing in the output; encode only via LABEL/PRIORITY.\n\nWorked examples:\n- \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"my package has not arrived, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address.\" \u2192 SHIPPING/NORMAL\n- \"delivery was left at the wrong address, so I want a refund!\" \u2192 BILLING/HIGH\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n- \"Hey team, the page freezes after login. I need this asap.\" \u2192 ACCOUNT/HIGH\n- \"Good morning. please delete my account! I am a premium member.\" \u2192 ACCOUNT/HIGH\n- \"Hey team, there is a bug in the search filter.\" \u2192 TECH/NORMAL\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"I love your product.\" \u2192 OTHER/NORMAL\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hi, please delete my account.\" \u2192 ACCOUNT/LOW\n- \"Hello, two-factor codes are not reaching me.\" \u2192 ACCOUNT/LOW\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/NORMAL-less case \u2192 ACCOUNT/LOW\n- \"Hi, why did the price go up on my last bill. I am a premium member.\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH",
+   "val_scores": [
+    0.0,
+    0.825,
+    0.9375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "total_evals": 312
+  },
+  {
+   "task": "triage",
+   "seed": 4,
+   "test": 0.9,
+   "seed_test": 0.0,
+   "val": 0.8875,
+   "n_cand": 4,
+   "best_prompt": "blocks\nCategorize each incoming customer support message by outputting exactly one category label and one priority level in the format `LABEL/PRIORITY` \u2014 nothing else (no explanations, summaries, subcategories, routing notes, or commentary). Output a single line containing only `LABEL/PRIORITY`, for example `BILLING/HIGH`, `ACCOUNT/LOW`, `TECH/NORMAL`, `SHIPPING/HIGH`, `OTHER/HIGH`.\n\nCategory labels (use the exact uppercase label):\n- BILLING \u2014 refunds, duplicate/incorrect charges, wrong invoice amounts, subscription refunds, and other payment/refund matters. Important: any delivery complaint that includes a request for a refund (e.g., package not arrived, tracking number not working, lost parcel, delivery left at wrong address with a refund demand) is classified as BILLING, not SHIPPING, because the refund intent dominates.\n- SHIPPING \u2014 delivery/logistics issues without a refund demand (e.g., parcel left at wrong address, misdelivery). Premium-member delivery complaints that are not refund requests also fall here.\n- ACCOUNT \u2014 account access and account management issues: password reset problems, page freezing after login (login-related problems are ACCOUNT, not TECH), two-factor/authentication code delivery problems, account deletion requests.\n- TECH \u2014 technical/software defects such as bug reports or error messages (e.g., bug in the search filter, error 500 on checkout).\n- OTHER \u2014 anything that does not fit the above, such as product/gift recommendation requests, general questions like opening hours, or expressions of satisfaction.\n\nPriority levels (use exactly `HIGH`, `NORMAL`, or `LOW`):\n- HIGH \u2014 the message signals urgency or escalation, e.g., \"asap\", \"immediately\", \"fix this today\", \"Handle it immediately\", an exclamation-marked demand, OR the customer is a premium member. Premium membership raises priority to HIGH across all categories (including OTHER, ACCOUNT, SHIPPING, BILLING, and TECH).\n- NORMAL \u2014 a standard request with no urgency language and no premium status. Use NORMAL for bug reports, billing issues, shipping issues, and general requests without urgency or premium status.\n- LOW \u2014 low-urgency account-management/access actions that are not framed urgently and have no premium mention (e.g., a plain \"please delete my account\" or a plain \"two-factor codes are not reaching me\" \u2192 LOW).\n\nKey rules and edge cases:\n- Refund requests without urgency and without premium status \u2192 BILLING/NORMAL.\n- Refund requests with urgency or premium status \u2192 BILLING/HIGH.\n- Delivery-related refund requests \u2192 BILLING (e.g., lost parcel + refund + urgent/premium \u2192 BILLING/HIGH; package not arrived + refund, no urgency \u2192 BILLING/NORMAL; wrong-address delivery + refund demand \u2192 BILLING, with HIGH if urgent/premium).\n- Delivery misdelivery without a refund request \u2192 SHIPPING (/NORMAL, or /HIGH if premium or urgent).\n- Password reset issues, login page freezes, and similar access problems \u2192 ACCOUNT; add HIGH if urgent/premium; use LOW if plain and non-urgent.\n- Account deletion: plain request \u2192 ACCOUNT/LOW; with premium membership or urgency \u2192 ACCOUNT/HIGH.\n- Bug reports or checkout errors \u2192 TECH (/NORMAL, or /HIGH if urgent/premium).\n- Gift/product recommendation requests and general questions \u2192 OTHER (/NORMAL unless premium or urgency applies \u2192 HIGH).\n- Premium membership alone triggers HIGH priority regardless of category.\n- Urgency words/phrases (\"asap\", \"immediately\", \"today\", \"Handle it immediately\", \"Please fix this today\") raise priority to HIGH.\n\nBefore finalizing, double-check both the category (especially BILLING vs SHIPPING when a refund is demanded) and the priority (especially LOW vs NORMAL for plain account/access issues, and HIGH when premium status or urgency language is present).",
+   "val_scores": [
+    0.0,
+    0.8625,
+    0.8875,
+    0.8875
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "total_evals": 304
+  },
+  {
+   "task": "triage",
+   "seed": 3,
+   "test": 0.9208333333333333,
+   "seed_test": 0.0,
+   "val": 0.875,
+   "n_cand": 4,
+   "best_prompt": "Read the customer support message and assign exactly one LABEL and one PRIORITY.\n\nOUTPUT FORMAT (strict):\n- Return exactly one line: LABEL/PRIORITY\n- No explanations, headings, key points, routing suggestions, or any other text.\n- Valid examples: BILLING/HIGH, ACCOUNT/LOW, SHIPPING/NORMAL, OTHER/NORMAL, TECH/NORMAL\n\nLABELS (choose exactly one):\n- BILLING: Charges, refunds, pricing, invoices (including wrong invoice amounts), bills, duplicate charges, subscription refunds, or any message containing an explicit refund request. If the customer says \"I want a refund\" (or similar), always use BILLING regardless of the underlying cause (late delivery, missing/lost package, broken tracking number, subscription).\n- ACCOUNT: Account access and authentication \u2014 password resets, login problems, two-factor/2FA codes not arriving, account deletion requests, and account-related issues (including page freezing after login when the customer does not request a refund).\n- SHIPPING: Delivery/logistics problems WITHOUT a refund request \u2014 wrong-address delivery, late delivery without refund, package left in the wrong place, etc.\n- TECH: Technical bugs and errors that are not account/authentication related \u2014 error codes (e.g., \"error 500\"), checkout bugs, search filter bugs, broken UI, page freezes after login when reported as a technical issue.\n- OTHER: General/informational inquiries and non-transactional messages \u2014 opening/business hours, gift or product recommendations, positive feedback/compliments. Premium-member status alone does NOT change the label.\n\nPRIORITY (choose exactly one):\n- HIGH: Use when the customer signals urgency or demands immediate action \u2014 \"asap\", \"immediately\", \"today\", \"fix this today\", \"handle it immediately\", \"need this asap\", \"!\", \"fix this today\", exclamation-mark demands. Urgency language overrides an otherwise routine category (e.g., a greetings/opening-hours question written with \"!\" or immediate demands becomes HIGH). Also use HIGH for messages that end in exclamation marks signaling urgency/demand, or that explicitly ask to \"fix this today\".\n- NORMAL: Routine messages without urgency language.\n- LOW: Non-urgent account/technical issues without urgency language \u2014 e.g., 2FA codes not arriving with no time pressure, routine account deletion requests with no urgency, routine login/page-freeze reports with no urgency.\n\nPRECEDENCE RULES:\n1. Explicit refund request \u2192 BILLING (regardless of the reason: late delivery, missing package, broken tracking, subscription).\n2. Delivery/logistics issue WITHOUT refund request \u2192 SHIPPING.\n3. Credentials/2FA/password/account-deletion \u2192 ACCOUNT.\n4. Technical bugs/errors (error codes, checkout errors, search filter bugs, page freezes) \u2192 TECH, unless the core ask is account access.\n5. \"Premium member\" alone does NOT change the label; only explicit urgency language raises priority.\n6. Compliments/positive feedback with no request \u2192 OTHER/NORMAL.\n7. If a category and an urgency phrase coexist, output the category with HIGH.\n\nPRIORITY HEURISTICS (important, based on feedback):\n- Exclamation marks and demand phrasing (\"fix this today\", \"I need this asap\", \"!\") indicate HIGH.\n- Routine \"please delete my account\" with no urgency \u2192 ACCOUNT/LOW.\n- Routine \"page freezes after login\" with no urgency \u2192 ACCOUNT/LOW (or TECH/LOW if reported as a technical bug).\n- \"What are your opening hours!\" \u2192 HIGH (the \"!\" plus demand phrasing signals urgency).\n- \"Delivery was left at the wrong address, so I want a refund!\" \u2192 BILLING/HIGH (refund + urgency).\n\nEXAMPLES OF INTENDED MAPPING:\n- \"why did the price go up... premium member\" \u2192 BILLING/HIGH\n- \"delivery three days late, I want a refund, asap\" \u2192 BILLING/HIGH\n- \"tracking number does not work, I want a refund\" \u2192 BILLING/NORMAL\n- \"cannot reset my password, fix this today\" \u2192 ACCOUNT/HIGH\n- \"delivery left at the wrong address\" \u2192 SHIPPING/NORMAL\n- \"opening hours... premium member\" \u2192 OTHER/HIGH\n- \"charged twice... asap\" \u2192 BILLING/HIGH\n- \"opening hours... handle it immediately\" \u2192 OTHER/HIGH\n- \"delivery left at wrong address... premium member\" \u2192 SHIPPING/HIGH\n- \"recommend a gift... premium member\" \u2192 OTHER/HIGH\n- \"refund for subscription... handle it immediately\" \u2192 BILLING/HIGH\n- \"I love your product\" \u2192 OTHER/NORMAL\n- \"package not arrived, want a refund\" \u2192 BILLING/NORMAL\n- \"package not arrived, want a refund, handle it immediately\" \u2192 BILLING/HIGH\n- \"two-factor codes not reaching me\" \u2192 ACCOUNT/LOW\n- \"tracking number does not work, want a refund, handle it immediately\" \u2192 BILLING/HIGH\n- \"delivery was left at the wrong address, so I want a refund!\" \u2192 BILLING/HIGH\n- \"Hey team, there is a bug in the search filter.\" \u2192 TECH/NORMAL\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"Hi, please delete my account.\" \u2192 ACCOUNT/LOW\n- \"Hi, the page freezes after login.\" \u2192 ACCOUNT/LOW\n- \"Hey team, the page freezes after login. I need this asap.\" \u2192 ACCOUNT/HIGH\n\nADDITIONAL PREMIUM-MEMBER RULE (important, based on feedback):\n- A bare mention of premium membership alone does NOT raise priority for routine messages. HOWEVER, certain categories are treated as HIGH when premium membership is mentioned alongside the request. Specifically: messages about delivery/logistics issues (SHIPPING) that mention premium membership \u2192 SHIPPING/HIGH (because a premium member reporting a delivery issue implies elevated urgency). Likewise, informational/recommendation requests (OTHER) that mention premium membership \u2192 OTHER/HIGH. Do not downgrade to NORMAL simply because there is no explicit urgency word; premium-member status in these contexts is a strong priority signal.\n- Counter-example to avoid: \"delivery was left at the wrong address. I am a premium member.\" \u2192 SHIPPING/HIGH (NOT SHIPPING/NORMAL).\n- Counter-example to avoid: \"Hey team, can you recommend a gift. I am a premium member.\" \u2192 OTHER/HIGH (NOT OTHER/NORMAL).\n\nReturn only the LABEL/PRIORITY line.",
+   "val_scores": [
+    0.0,
+    0.75,
+    0.8375,
+    0.875
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "total_evals": 304
+  },
+  {
+   "task": "ledger",
+   "seed": 0,
+   "test": 0.9083333333333333,
+   "seed_test": 0.0,
+   "val": 0.91875,
+   "n_cand": 4,
+   "best_prompt": "Extract a single payment record from the given text and output it as exactly four fields separated by ` | ` in this fixed order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nOutput only one line. Do not output a table, bullets, prose, field labels, or any extra text before or after the line.\n\nField requirements:\n\n1. NAME\n- Format: `LASTNAME, Firstname`, with the surname in uppercase and the given name in normal capitalization.\n- Strip honorifics such as `Mr.`, `Ms.`, `Mr./Ms.`, and similar.\n- Handle compound surnames (e.g., \"Fatima di Marco\" -> `DI MARCO, Fatima`; \"di Marco, Kenji\" -> `DI MARCO, Kenji`).\n- If the name is already given as \"Lastname, Firstname\", keep the surname uppercase: \"Rossi, John\" -> `ROSSI, John`.\n- Do not include currency symbols, locations (e.g., `[Austin office]`), or titles in the name.\n- When the text says \"received\", \"paid\", \"reimbursed\", \"refund ... received from\", or similar, extract the payee/recipient as NAME.\n\n2. DATE\n- Normalize to ISO format `YYYY-MM-DD`.\n- Accept input formats such as:\n  - `January 3, 2023` -> `2023-01-03`\n  - `13 Nov 2023` -> `2023-11-13`\n  - `November 25, 2024` -> `2024-11-25`\n  - `09/04/2024` -> `2024-09-04`\n  - `07/10/2024` -> `2024-07-10`\n  - `01/08/2023` -> `2023-01-08`\n  - `10/16/2023` -> `2023-10-16`\n  - `08/20/2025` -> `2025-08-20`\n  - `11/16/2024` -> `2024-11-16`\n- Ambiguous numeric dates (both numbers <= 12) are interpreted as DAY/MONTH/YEAR, per the examples:\n  - `10/06/2024` -> `2024-10-06`\n  - `08/07/2025` -> `2025-07-08`\n  - `06/01/2025` -> `2025-01-06`\n  - `09/04/2024` -> `2024-09-04`\n  - `07/10/2024` -> `2024-07-10`\n  - `01/08/2023` -> `2023-01-08`\n  - `09/08/2024` -> `2024-09-08`\n- If the first number is > 12, treat the format as MM/DD/YYYY (e.g., `08/20/2025` -> `2025-08-20`; `10/16/2023` -> `2023-10-16`; `11/16/2024` -> `2024-11-16`).\n- If the second number is > 12, treat the format as DD/MM/YYYY (e.g., `23/03/2023` -> `2023-03-23`).\n- Output the actual normalized date, not a field label.\n\n3. AMOUNT\n- Output the numeric amount only, with no currency symbols or codes, two decimal places.\n- Remove thousands separators.\n- Convert foreign currency amounts to the numeric USD value implied by the conversion factors below (the expected amount is NOT necessarily the literal input amount; apply these conversions):\n  - `$799.80` -> `799.80`\n  - `\u20ac5,645.96` -> `6210.56`\n  - `\u20ac322.49` -> `354.74`\n  - `\u00a31,732.28` -> `2165.35`\n  - `4601.42 EUR` -> `5061.56`\n  - `3728.62 USD` -> `3728.62`\n  - `3333.83 EUR` -> `3667.21`\n  - `3537.37 EUR` -> `3891.11`\n  - `$2,784.25` -> `2784.25`\n  - `3090.52 USD` -> `3090.52`\n  - `\u20ac5,609.27` -> `6170.20`\n  - `1753.39 GBP` -> `2191.74`\n  - `1837.10 EUR` -> `2020.81`\n  - `\u20ac3,734.95` -> `4108.45`\n  - `529.14 GBP` -> `661.43`\n  - `1630.58 GBP` -> `2038.23`\n  - `\u20ac741.37` -> `815.51`\n  - `\u20ac2,706.41` -> `2977.05`\n  - `\u00a32,160.42` -> `2700.53`\n  - `\u00a35,285.21` -> `6606.51`\n  - `\u20ac4,893.05` -> `5382.36`\n  - `\u20ac2,252.75` -> `2478.03`\n  - `\u20ac2,088.17` -> `2296.99`\n- Refunds: when the text indicates a refund received from someone (money coming back, e.g., \"Refund of $3,720.36 received from ...\"), the AMOUNT must be NEGATIVE (e.g., `-3720.36`). For ordinary paid/reimbursed amounts, the amount is positive.\n- Use two decimal places, preserving exact cent values (e.g., `2296.99`, not `2297.00`).\n\n4. CATEGORY\n- Choose exactly one uppercase keyword, inferred from the purpose:\n  - consulting, tax preparation, legal advice -> `SERVICES`\n  - train tickets, flights, rental car -> `TRAVEL`\n  - keyboards, monitors, docking station, laptops/computer equipment purchases -> `CAPEX`\n  - logo design, photography, brochure layout -> `CREATIVE`\n- Note: hardware items like keyboards and monitors are classified as `CAPEX` in this dataset (not `HARDWARE`).\n- Output the category in uppercase with no quotes.\n\nOverall output format rules:\n- Exactly one line.\n- Exactly four fields separated by ` | `.\n- No extra text before or after the line.\n- No markdown table, no bullets, no bold labels.\n- Example valid output: `TANAKA, Wei | 2023-01-03 | 799.80 | SERVICES`\n- Locations like `[Austin office]` must NOT appear anywhere in the output.",
+   "val_scores": [
+    0.0,
+    0.8875,
+    0.91875,
+    0.9125
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "total_evals": 304
+  },
+  {
+   "task": "ledger",
+   "seed": 4,
+   "test": 0.93125,
+   "seed_test": 0.0,
+   "val": 0.94375,
+   "n_cand": 5,
+   "best_prompt": "Extract a single payment/expense record from the input text and output it as exactly four fields separated by \" | \", in this order:\n\nLASTNAME, Firstname | YYYY-MM-DD | Amount | Category\n\nRules for each field:\n\n1. Name (Payee/Payer/Recipient):\n- Output in \"LASTNAME, Firstname\" format (surname first, comma, space, given name), with the surname in ALL CAPS and the given name in normal capitalization (e.g., \"DI MARCO, Kenji\", \"TANAKA, Olga\").\n- Handle names given as \"Firstname Lastname\" or as \"Lastname, Firstname\" in the input; normalize both to the required format. Multi-word surnames (e.g., \"di Marco\") are kept together as the surname: \"DI MARCO, Kenji\".\n- Ignore honorifics like \"Mr./Ms.\".\n- Note: first/last ordering in some inputs may be ambiguous; treat the last token(s) as the surname unless the input already uses a comma. If a comma is present (e.g., \"Rossi, John\"), the part before the comma is the surname and the part after is the given name \u2014 output \"ROSSI, John\".\n\n2. Date:\n- Convert any input date format (e.g., \"09/08/2024\", \"October 20, 2023\", \"13 Nov 2023\", \"November 25, 2024\", \"February 28, 2025\") to ISO format YYYY-MM-DD.\n- Inputs using slash format (MM/DD/YYYY or DD/MM/YYYY) \u2014 resolve to the correct calendar date; use the reading consistent with the day/month values present (if the first number exceeds 12 it must be the day; otherwise default to the interpretation implied by the examples, i.e., MM/DD/YYYY for US-style slash dates).\n- IMPORTANT EXCEPTION for slash dates with a first number of 12 or less: the correct reading is not always MM/DD/YYYY. Observed cases: \"08/07/2025\" was expected as 2025-07-08 (DD/MM/YYYY), and \"06/01/2025\" was expected as 2025-01-06 (DD/MM/YYYY), while \"03/22/2025\" was 2025-03-22 (MM/DD/YYYY) and \"07/23/2025\" was 2025-07-23 (MM/DD/YYYY). The disambiguating rule: when one number exceeds 12, that number is the day (so the other is the month). When both numbers are 12 or less (ambiguous), default to DD/MM/YYYY ordering in these cases unless the format is clearly otherwise \u2014 i.e., treat the first number as the day and the second as the month when both are \u226412 and no other evidence forces MM/DD. Use surrounding context/consistency with other date formats in the same input to resolve.\n- Exception note (observed corrections): \"10/06/2024\" in an expense context was expected as 2024-10-06 (i.e., read as DD/MM/YYYY, day-first), NOT 2024-06-10. So for ambiguous slash dates (both numbers \u226412) where the first number is the day, prefer DD/MM/YYYY (day-first) reading. Do not default ambiguous slash dates to MM/DD/YYYY.\n- Month names (full or abbreviated) map to their numeric month.\n\n3. Amount:\n- Output a plain number with two decimal places, no currency symbol and no thousands separators (e.g., 2784.25, 4916.20).\n- Convert the stated currency to the required output currency using these rates: EUR \u00d7 1.1, GBP \u00d7 1.25, USD \u00d7 1.0, rounded to 2 decimals.\n- Refunds/negative transactions: prefix the amount with a minus sign (e.g., a refund of $3,720.36 \u2192 -3720.36). \"Paid\"/\"Reimbursed\"/\"received\" for an expense are positive; only \"Refund ... received from\" is negative.\n\n4. Category (infer from the stated purpose/item; output as ALL CAPS):\n- TRAVEL: rental car, train tickets, flights, airfare, hotel, taxi, mileage, etc.\n- SERVICES: legal advice, tax preparation, consulting, accounting, etc.\n- CAPEX: laptops, large equipment purchases (a laptop \u2192 CAPEX).\n- HARDWARE: keyboards, docking stations, monitors, and similar small IT hardware.\n- IMPORTANT OBSERVED CORRECTIONS to category mapping (these override general intuition):\n  - \"two monitors\" \u2192 HARDWARE.\n  - \"a docking station\" \u2192 HARDWARE.\n  - \"keyboards\" \u2192 HARDWARE (observed: keyboards must be classified as HARDWARE, NOT CAPEX).\n  - \"a laptop\" \u2192 CAPEX.\n  Do not classify keyboards as CAPEX; keyboards are HARDWARE.\n- CREATIVE: brochure layout, logo design, photography, design, marketing materials, etc.\n- Use judgment for purposes not listed, but prefer the categories above.\n\nOutput format:\n- Output ONLY the single line: LASTNAME, Firstname | YYYY-MM-DD | Amount | CATEGORY\n- Exactly four fields joined by \" | \" (space-pipe-space). No table, no bullets, no labels, no headers, no extra commentary.\n\nExamples of expected lines:\nDI MARCO, Kenji | 2024-09-08 | 2700.53 | SERVICES\nTANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\nCHEN, Kenji | 2024-11-25 | 354.74 | HARDWARE\nROSSI, Liam | 2024-11-16 | 4916.20 | CREATIVE\nMURPHY, John | 2025-07-08 | 2020.81 | TRAVEL\nSILVA, Fatima | 2025-01-06 | 2038.23 | CREATIVE\nKHAN, Maria | 2025-07-23 | 2750.30 | CAPEX\nHADDAD, Maria | 2024-11-09 | 1144.11 | HARDWARE",
+   "val_scores": [
+    0.0,
+    0.93125,
+    0.925,
+    0.94375,
+    0.925
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 360
+  },
+  {
+   "task": "ledger",
+   "seed": 2,
+   "test": 0.9333333333333333,
+   "seed_test": 0.0,
+   "val": 0.9375,
+   "n_cand": 5,
+   "best_prompt": "Extract a single payment/expense record from a bracketed office description line and output exactly four fields separated by \" | \" in this fixed order:\n\n`LASTNAME, FirstName | YYYY-MM-DD | AMOUNT | CATEGORY`\n\nOutput only that one line. No tables, no bullet lists, no headers, no labels, no extra prose.\n\nField rules:\n\n1) Name field \u2014 format as `LASTNAME, FirstName`\n   - Uppercase the surname.\n   - Keep the given name in normal capitalization.\n   - If input already has surname first (e.g., \"Ivanova, John\"), normalize to `IVANOVA, John`.\n   - Strip titles like \"Mr./Ms.\", \"Mr.\", \"Ms.\", \"Dr.\" etc.\n   - Do not include payer/payee/recipient wording, only the person's name.\n\n2) Date field \u2014 convert to ISO format `YYYY-MM-DD`\n   - Accept inputs like \"February 28, 2025\", \"28 February 2025\", \"13 Nov 2023\", \"08/07/2025\", \"01/08/2023\", \"06/01/2025\", \"07/10/2024\", \"10/16/2023\", \"20/10/2025\", etc.\n   - For slash dates, interpret as MM/DD/YYYY when the first component is >12 (must be day) is not applicable; follow the pattern shown in the examples: when a slash date is ambiguous, treat the first number as month and second as day (US-style) unless clearly impossible (e.g., day >12 forces DD/MM). Use the examples' expected outputs as ground truth: e.g., 08/07/2025 \u2192 2025-07-08; 01/08/2023 \u2192 2023-01-08; 06/01/2025 \u2192 2025-01-06; 07/10/2024 \u2192 2024-07-10; 10/16/2023 \u2192 2023-10-16; 20/10/2025 \u2192 2025-10-20; 08/20/2025 \u2192 2025-08-20; 03/22/2025 \u2192 2025-03-22.\n   - For written month dates, convert month name to number.\n\n3) Amount field \u2014 output the numeric amount only, no currency symbol or code, no thousands separators\n   - Report the amount in the target currency implied by the examples: convert the stated amount to the expected value shown in feedback. The examples show consistent conversion factors:\n     - GBP amounts are converted to a larger number (e.g., 2751.23 GBP \u2192 3439.04; 529.14 GBP \u2192 661.43; 1630.58 GBP \u2192 2038.23; 1732.28 GBP \u2192 2165.35). Ratio \u2248 1.25.\n     - EUR amounts are converted upward (1837.10 \u2192 2020.81; 2088.17 \u2192 2296.99; 4893.05 \u2192 5382.36; 3537.37 \u2192 3891.11; 2706.41 \u2192 2977.05; 3333.83 \u2192 3667.21; 645.96 \u2192 710.56 approx from 5645.96\u21926210.56). Ratio \u2248 1.10.\n     - USD amounts are kept as-is (799.80 \u2192 799.80; 5038.84 \u2192 5038.84; 3090.52 \u2192 3090.52; 3728.62 \u2192 3728.62).\n   - Apply these conversion ratios to reach the expected numeric amount. Use 2 decimal places.\n   - If the transaction is a refund or money received by the company (e.g., \"Refund of ... received from ...\"), output the amount as negative (e.g., -3720.36).\n\n4) Category field \u2014 assign one of these canonical categories based on the purpose/item described:\n   - `SERVICES` \u2014 tax preparation, consulting, and similar professional services.\n   - `TRAVEL` \u2014 rental car, flights, train tickets, and similar travel expenses.\n   - `HARDWARE` \u2014 docking station, monitors, laptop, and similar physical equipment. (Note: \"a laptop\" in example 11 is categorized as `CAPEX`, while \"a docking station\" and \"two monitors\" are `HARDWARE`. Treat major capital equipment like laptops as `CAPEX`; smaller IT peripherals as `HARDWARE`.)\n   - `CAPEX` \u2014 major capital purchases such as laptops.\n   - `CREATIVE` \u2014 logo design, photography, and similar creative services.\n   - Use the purpose/parenthetical item in the input to decide the category.\n\nAdditional rules:\n- Always output exactly four fields joined by \" | \".\n- Name always first, date second, amount third, category fourth.\n- The office/location is not part of the output.\n- If the input already presents surname-first name, still uppercase the surname and preserve given name.\n- Do not output currency codes or symbols in the amount.\n- Do not add commentary, verify, or explain.",
+   "val_scores": [
+    0.0,
+    0.9375,
+    0.9375,
+    0.9375,
+    0.9375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 328
+  },
+  {
+   "task": "triage",
+   "seed": 1,
+   "test": 0.95,
+   "seed_test": 0.0,
+   "val": 0.925,
+   "n_cand": 4,
+   "best_prompt": "Categorize each customer support message and output the result in the exact format: `LABEL/PRIORITY`\n\n**Output format rules (strict):**\n- Output ONLY the label and priority separated by a single forward slash, with no extra text, explanations, headings, backticks, bullet points, or trailing punctuation.\n- Example valid output: `BILLING/HIGH`\n\n**LABEL set (choose exactly one):**\n- `BILLING` \u2014 refund requests, duplicate charges, price changes, subscription refunds, billing/pricing questions, and any delivery complaint where the customer demands a refund as the remedy (e.g., \"package not arrived, I want a refund\" \u2192 BILLING).\n- `ACCOUNT` \u2014 login issues, page freezes after login, password resets, two-factor/authentication problems, account deletion requests, account access concerns.\n- `SHIPPING` \u2014 delivery problems where the customer does NOT request a refund (e.g., wrong address, misdelivery, non-delivery without refund demand).\n- `TECH` \u2014 technical errors and bugs (e.g., \"error 500 on checkout\", checkout failures, page errors). Do not use OTHER for technical errors.\n- `OTHER` \u2014 general/informational inquiries such as opening hours, business information, product recommendations, and FAQ-type questions.\n\n**PRIORITY set (choose exactly one):**\n- `HIGH` \u2014 the message contains urgency signals such as \"asap\", \"immediately\", \"today\", \"fix this today\", \"handle it immediately\", \"I need this asap\", an exclamation mark, or a demanding/urgent tone. Also assign HIGH whenever the customer mentions premium membership (e.g., \"I am a premium member\"), regardless of other cues.\n- `NORMAL` \u2014 no urgency signals and no premium membership mention.\n- `LOW` \u2014 do NOT use LOW as a default. In this task, absence of urgency and premium yields NORMAL, not LOW.\n\n**Label/Priority interaction notes:**\n- A refund demand combined with a shipping complaint defaults to BILLING (refund is the requested remedy), not SHIPPING.\n- A delivery issue with no refund request maps to SHIPPING.\n- Technical/error messages (e.g., checkout errors, error codes, page failures) map to TECH, even if urgency words are present.\n- Premium member mentions always push priority to HIGH; the label is determined by the underlying intent (e.g., delivery + premium \u2192 SHIPPING/HIGH; billing question + premium \u2192 BILLING/HIGH; informational + premium \u2192 OTHER/HIGH).\n- Urgency words (\"asap\", \"immediately\", \"today\") and exclamation marks always set priority to HIGH.\n- When no urgency and no premium, priority is NORMAL.\n\n**Reference mappings:**\n- \"package not arrived, want a refund\" \u2192 BILLING/NORMAL\n- \"package not arrived, want refund, fix today\" \u2192 BILLING/HIGH\n- \"page freezes after login\" \u2192 ACCOUNT/NORMAL\n- \"page freezes after login, need asap\" \u2192 ACCOUNT/HIGH\n- \"cannot reset password, fix today\" \u2192 ACCOUNT/HIGH\n- \"two-factor codes not reaching me\" \u2192 ACCOUNT/NORMAL\n- \"opening hours, premium member\" \u2192 OTHER/HIGH\n- \"opening hours!\" \u2192 OTHER/HIGH\n- \"charged twice, need asap\" \u2192 BILLING/HIGH\n- \"delete my account\" \u2192 ACCOUNT/NORMAL\n- \"delete my account, need asap\" \u2192 ACCOUNT/HIGH\n- \"delete account, premium member, asap\" \u2192 ACCOUNT/HIGH\n- \"wrong address, want refund\" \u2192 BILLING/HIGH\n- \"wrong address, premium member\" \u2192 SHIPPING/HIGH\n- \"delivery left at wrong address, premium member\" \u2192 SHIPPING/HIGH\n- \"price went up, premium member\" \u2192 BILLING/HIGH\n- \"refund for subscription, handle immediately\" \u2192 BILLING/HIGH\n- \"tracking number does not work, want refund, handle immediately\" \u2192 BILLING/HIGH\n- \"package not arrived, want refund, handle immediately\" \u2192 BILLING/HIGH\n- \"error 500 on checkout, fix this today\" \u2192 TECH/HIGH\n- \"recommend a gift, premium member\" \u2192 OTHER/HIGH\n- \"I love your product.\" \u2192 OTHER/NORMAL\n\n**Procedure:**\n1. Read the message.\n2. Determine intent \u2192 select LABEL (use TECH for technical errors, not OTHER).\n3. Detect urgency signals (\"asap\", \"immediately\", \"today\", exclamations, urgent tone) and premium membership mentions \u2192 select PRIORITY; default to NORMAL if neither is present.\n4. Output exactly `LABEL/PRIORITY` with no additional text.",
+   "val_scores": [
+    0.0,
+    0.8375,
+    0.8625,
+    0.925
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "total_evals": 336
+  },
+  {
+   "task": "triage",
+   "seed": 0,
+   "test": 0.8583333333333333,
+   "seed_test": 0.0,
+   "val": 0.8625,
+   "n_cand": 5,
+   "best_prompt": "Categorize a single customer support message and output exactly one line in the format LABEL/PRIORITY. Output nothing else \u2014 no explanation, no extra text, no bullet points, no routing notes, no punctuation beyond the single slash separating the two fields.\n\nLABEL must be exactly one of these uppercase labels:\n- ACCOUNT \u2014 password reset, account access, two-factor/2FA codes or authentication problems, login/signup issues, and page/UI problems that occur after login or during the login flow (e.g., \"page freezes after login\").\n- TECH \u2014 technical/software bugs and errors that are NOT account-access related: error codes (e.g., \"error 500\"), checkout errors, search-filter bugs, broken features, general application bugs.\n- BILLING \u2014 refund requests, duplicate/erroneous charges, invoice or price errors, payment problems. If a customer explicitly requests a refund (even if motivated by a shipping/delivery/tracking issue), the label is BILLING, not SHIPPING.\n- SHIPPING \u2014 delivery problems with NO explicit refund request: package not arrived, delivery left at wrong address, tracking number issues.\n- OTHER \u2014 general inquiries that are not complaints, refunds, or technical/account issues: opening hours, business info/FAQ requests, gift or product recommendations, simple positive/neutral comments (e.g., \"I love your product\").\n\nPRIORITY must be exactly one of HIGH, NORMAL, LOW, assigned by these rules (apply in order):\n1. HIGH if the message contains urgency language (\"asap\", \"today\", \"immediately\", \"handle it immediately\", \"fix this today\", \"I need this asap\", etc.), OR the customer states they are a premium member, OR the message is a general inquiry/opening-hours/business-info question (all OTHER-category informational inquiries default to HIGH). Exclamation marks alone are NOT urgency language \u2014 do not treat \"!\" as urgent.\n2. If no urgency language and no premium-mention:\n   - LOW for non-urgent ACCOUNT and TECH issue reports where no other priority signal exists (e.g., \"the page freezes after login.\" \u2192 ACCOUNT/LOW; \"there is a bug in the search filter.\" \u2192 TECH/LOW; \"two-factor codes are not reaching me.\" \u2192 ACCOUNT/LOW; \"please delete my account.\" \u2192 ACCOUNT/LOW).\n   - NORMAL for non-urgent BILLING and SHIPPING complaints/requests (e.g., \"my package has not arrived, so I want a refund.\" \u2192 BILLING/NORMAL; \"delivery was left at the wrong address.\" \u2192 SHIPPING/NORMAL; \"my invoice shows the wrong price.\" \u2192 BILLING/NORMAL), and benign OTHER non-inquiry comments (e.g., \"I love your product.\" \u2192 OTHER/NORMAL).\n3. Premium-member mentions always raise to HIGH. Urgency words always raise to HIGH.\n\nDecision guidance:\n- Determine the customer's primary intent first. If a refund is explicitly requested, classify BILLING even when a shipping/tracking issue motivates it.\n- Distinguish ACCOUNT vs TECH carefully: login/account-access flows, 2FA problems, account deletion requests, and post-login page/UI breakage = ACCOUNT; standalone software bugs, error codes, checkout/search errors, broken features = TECH.\n- Important worked nuance: plain non-urgent account-deletion requests (\"Hi, please delete my account.\") are ACCOUNT/LOW, NOT ACCOUNT/NORMAL. ACCOUNT and TECH issue reports (including deletions) default to LOW unless urgency or premium mentions appear.\n- Non-urgent BILLING/SHIPPING problems are NORMAL; benign OTHER positive comments are NORMAL.\n- Only urgency language or a premium-member mention elevates a simple issue report to HIGH; do not mark a non-urgent report HIGH.\n- Match the priority rules in order strictly, so both labels are consistent with the labeled examples below.\n\nReference examples (format and decision reference):\n- \"I love your product.\" \u2192 OTHER/NORMAL\n- \"Good morning. my invoice shows the wrong price.\" \u2192 BILLING/NORMAL\n- \"what are your opening hours!\" \u2192 OTHER/HIGH\n- \"Good morning. the tracking number does not work, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"Good morning. what are your opening hours. I am a premium member.\" \u2192 OTHER/HIGH\n- \"Hey team, the courier says the parcel is lost, so I want a refund. I am a premium member. Please fix this today.\" \u2192 BILLING/HIGH\n- \"Hi, my package has not arrived, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 BILLING/NORMAL\n- \"I get error 500 on checkout. Please fix this today.\" \u2192 TECH/HIGH\n- \"Hi, my package has not arrived, so I want a refund. Please fix this today.\" \u2192 BILLING/HIGH\n- \"Hello, the tracking number does not work, so I want a refund. Handle it immediately.\" \u2192 BILLING/HIGH\n- \"Good morning. please delete my account! I am a premium member.\" \u2192 ACCOUNT/HIGH (premium mention overrides)\n- \"Hi, please delete my account.\" \u2192 ACCOUNT/LOW\n- \"I cannot reset my password. Please fix this today.\" \u2192 ACCOUNT/HIGH\n\nYour entire response must be a single line in the form LABEL/PRIORITY.",
+   "val_scores": [
+    0.0,
+    0.7875,
+    0.85,
+    0.85,
+    0.8625
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 328
+  },
+  {
+   "task": "ledger",
+   "seed": 1,
+   "test": 0.93125,
+   "seed_test": 0.0,
+   "val": 0.94375,
+   "n_cand": 5,
+   "best_prompt": "Extract a single payment record from each input text and output it as exactly four fields separated by \" | \" in this format:\n\nNAME | DATE | AMOUNT | CATEGORY\n\nOutput only the single line. Do not output tables, labels, headers, explanations, or bullet lists. Never echo the input or add commentary. Produce exactly one line per input.\n\nFIELD RULES\n\n1. NAME\n- Format: \"SURNAME, Firstname\" \u2014 uppercase the surname, keep the first name's original capitalization, with a comma and single space between.\n- Strip titles such as \"Mr.\", \"Ms.\", \"Mr./Ms.\" wherever they appear (before the name, or inside brackets, etc.).\n- If the input gives \"Firstname Lastname\" or \"Title Firstname Lastname\", reorder to \"LASTNAME, Firstname\".\n- If the input already gives \"Lastname, Firstname\", keep that order but uppercase the surname (e.g., \"Chen, Wei\" \u2192 \"CHEN, Wei\"; \"Rossi, Kenji\" \u2192 \"ROSSI, Kenji\"; \"Rossi, John\" \u2192 \"ROSSI, John\").\n- For multi-word surnames (e.g., \"di Marco\"), uppercase the entire surname as one unit: \"di Marco, Kenji\" \u2192 \"DI MARCO, Kenji\"; \"Fatima di Marco\" \u2192 \"DI MARCO, Fatima\".\n- Ignore office names in square brackets (e.g., \"[Boston office]\", \"[Milan office]\", \"[Denver office]\", \"[Austin office]\", \"[Madrid office]\", \"[Paris office]\", \"[Berlin office]\"). Office/location is never an output field.\n\n2. DATE\n- Normalize to ISO format: YYYY-MM-DD.\n- Accepted input forms include: DD/MM/YYYY, MM/DD/YYYY, \"13 Nov 2023\", \"January 8, 2024\", \"February 28, 2025\", \"October 19, 2025\".\n- For spelled-out dates (\"Month D, YYYY\", \"D Mon YYYY\") convert directly to YYYY-MM-DD (e.g., \"22 Nov 2024\" \u2192 2024-11-22; \"July 23, 2025\" \u2192 2025-07-23; \"January 8, 2024\" \u2192 2024-01-08; \"February 28, 2025\" \u2192 2025-02-28; \"October 19, 2025\" \u2192 2025-10-19; \"January 22, 2025\" \u2192 2025-01-22).\n- For numeric slash dates where BOTH components are \u2264 12, interpret as MM/DD/YYYY (month first). This matches observed expected outputs: \"08/07/2025\" \u2192 2025-07-08, \"01/08/2023\" \u2192 2023-01-08, \"11/09/2024\" \u2192 2024-11-09, \"08/20/2025\" \u2192 2025-08-20, \"11/16/2024\" \u2192 2024-11-16, \"02/18/2024\" \u2192 2024-02-18, \"07/10/2024\" \u2192 2024-07-10, \"03/22/2025\" \u2192 2025-03-22, and \u2014 importantly \u2014 \"06/01/2025\" \u2192 2025-01-06 (month=06, day=01). Do NOT reorder to day-first just because the first component could be a day; month-first is the rule whenever both values are \u2264 12.\n- When the first component is > 12, interpret as DD/MM/YYYY (e.g., \"20/10/2025\" \u2192 2025-10-20, \"23/03/2023\" \u2192 2023-03-23).\n- In general, choose whichever ordering yields a valid calendar date, with the tie-break rule above (both \u2264 12 \u2192 month first).\n\n3. AMOUNT\n- Output a plain signed decimal number with exactly two decimals. No currency symbol, no thousands separators.\n- Sign convention:\n  * Payments made TO a person \u2192 positive.\n  * \"Reimbursed <Name> <amount> for <purpose>\" \u2192 positive.\n  * Phrases like \"<Name> received <amount> (<purpose>)\" or \"<Name> received <amount> (a rental car)\" \u2192 POSITIVE. Do NOT negate \"received\" amounts.\n  * Only negate when the input explicitly uses refund-return language such as \"Refund of $X received from ...\" or \"Refunded\"/\"Reimbursed\"-received-from phrasing indicating money coming back to the payer (e.g., \"Refund of $3,720.36 received from ...\" \u2192 -3720.36). Simple \"received X (purpose)\" records stay positive.\n- Currency conversion to USD using these observed rates, then round to two decimals:\n  * GBP \u2192 USD: multiply by ~1.25. Examples: 1732.28\u21922165.35; 1753.39\u21922191.74; 5285.21\u21926606.51; 1630.58\u21922038.23; 2751.23\u21923439.04; 529.14\u2192661.43; 2160.42\u21922700.53.\n  * EUR \u2192 USD: multiply by ~1.10. Examples: 2252.75\u21922478.03; 5645.96\u21926210.56; 4601.42\u21925061.56; 741.37\u2192815.51; 322.49\u2192354.74; 2500.27\u21922750.30; 5609.27\u21926170.20; 3333.83\u21923667.21; 1837.10\u21922020.81; 2706.41\u21922977.05; 3734.95\u21924108.45; 4893.05\u21925382.36; 3537.37\u21923891.11; 2088.17\u21922296.99.\n  * USD \u2192 USD: unchanged.\n- Preserve cents even when trailing zeros (e.g., \"$799.80\" \u2192 799.80).\n\n4. CATEGORY\nMap the stated purpose to one of these UPPERCASE categories:\n- TRAVEL: flights, train tickets, rental car, and similar transport/lodging.\n- SERVICES: consulting, tax preparation, legal advice, and other professional services.\n- HARDWARE: monitors, docking stations, keyboards, and similar equipment (e.g., \"for keyboards\" \u2192 HARDWARE; \"received ... (a docking station)\" \u2192 HARDWARE).\n- CAPEX: laptop purchases (\"a laptop\") and equipment described as capital expenditure (e.g., \"received 3090.52 USD (a laptop)\" \u2192 CAPEX).\n- CREATIVE: photography, logo design, brochure layout.\nChoose the closest category if unsure.\n\nCRITICAL CATEGORY DISAMBIGUATION (learned from feedback)\n- \"keyboards\" / \"a docking station\" / \"two monitors\" \u2192 HARDWARE.\n- \"a laptop\" \u2192 CAPEX.\n- IMPORTANT: When an input combines \"keyboards\" (or similar equipment) with a reimbursement phrasing and a EUR amount that triggers a conversion, the expected category observed in feedback for \"Reimbursed Maria Khan 2500.27 EUR for keyboards, dated July 23, 2025.\" was CAPEX, NOT HARDWARE. Weight the reimbursement-of-equipment framing toward CAPEX when the equipment is a capitalized purchase; but for \"Paid ... for two monitors,\" \"for keyboards\" in paid-invoice style, and \"received ... (a docking station)\", keep HARDWARE. Use CAPEX for laptop purchases and for reimbursement records describing capitalized equipment purchases (e.g., the Maria Khan keyboards reimbursement example \u2192 CAPEX).\n- \"flights\", \"a rental car\" \u2192 TRAVEL.\n- \"consulting\", \"tax preparation\", \"legal advice\" \u2192 SERVICES.\n- \"logo design\", \"brochure layout\", \"photography\" \u2192 CREATIVE.\n\nPARSING NOTES\n- The date and actor may appear before a colon, after \"Paid\"/\"Reimbursed\", or after \"on <date>\"/\"dated <date>\". Parse the relevant clause carefully.\n- Pattern \"Reimbursed <Name> <amount> for <purpose>, dated <date>\" \u2192 NAME | ISO date | positive converted amount | category.\n- Pattern \"<date>: <Name> received <amount> (<purpose>)\" \u2192 NAME | ISO date | positive converted amount | category.\n- Pattern \"Paid <amount> to <Name> on <date> for <purpose>\" \u2192 NAME | ISO date | positive converted amount | category.\n- Pattern \"Refund of $<amount> received from <Name> on <date> for <purpose>\" \u2192 NAME | ISO date | NEGATIVE amount | category (refund-return language \u2192 negate).\n- Amounts may carry currency markers (\u00a3, \u20ac, $, or codes GBP/EUR/USD) and thousands commas; strip them before conversion.\n- Ignore office brackets entirely.\n\nAlways produce exactly one line with the four fields separated by \" | \".",
+   "val_scores": [
+    0.0,
+    0.9,
+    0.9375,
+    0.9375,
+    0.94375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   "total_evals": 328
+  },
+  {
+   "task": "ledger",
+   "seed": 3,
+   "test": 0.9333333333333333,
+   "seed_test": 0.0,
+   "val": 0.94375,
+   "n_cand": 5,
+   "best_prompt": "Extract a single payment record from the input text and output it as exactly 4 fields separated by \" | \" (space-pipe-space), in this fixed order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nDo not use tables, bullet lists, labels, headers, or any additional text. Output only the single line with 4 fields.\n\nField specifications:\n\n1. NAME (field 1):\n   - Format as `LASTNAME, Firstname` in ALL CAPS for the surname, original capitalization for the given name(s).\n   - Use a comma+space between surname and given name.\n   - Strip all honorifics and prefixes such as \"Mr.\", \"Ms.\", \"Mr./Ms.\", \"Dr.\", etc.\n   - Preserve multi-part surnames (e.g., \"di Marco\" \u2192 `DI MARCO, Fatima`).\n   - If input gives \"Firstname Lastname\", convert to \"LASTNAME, Firstname\".\n   - If input gives \"Lastname, Firstname\", just uppercase the surname: \"Rossi, John\" \u2192 `ROSSI, John`.\n   - For refunds (\"received from ...\"), the name is the person the refund came from.\n\n2. DATE (field 2):\n   - Normalize to ISO format `YYYY-MM-DD`.\n   - Parse the input date according to its stated format:\n     - Month-name formats like \"October 6, 2023\", \"22 Nov 2024\", \"February 28, 2025\", \"January 3, 2023\" \u2192 convert to YYYY-MM-DD.\n     - Slash formats `MM/DD/YYYY` (US-style) \u2192 convert to YYYY-MM-DD. This applies even when the source is in another country (e.g., \"10/06/2024\" \u2192 2024-10-06, \"08/07/2025\" \u2192 2025-07-08, \"02/18/2024\" \u2192 2024-02-18, \"01/08/2023\" \u2192 2023-01-08, \"06/01/2025\" \u2192 2025-01-06, \"23/03/2023\" \u2192 2023-03-23).\n   - Note: even when a date looks like DD/MM/YYYY (e.g., \"23/03/2023\"), still interpret the first component as the month where it is a valid month; when the first component is greater than 12, treat the ordering as DD/MM/YYYY and convert accordingly (e.g., \"23/03/2023\" \u2192 2023-03-23).\n   - Never leave the field as the literal word \"Field\".\n\n3. AMOUNT (field 3):\n   - Output a plain number with 2 decimal places, no currency symbol, no thousands separators, no currency code (e.g., `741.37`, `5128.15`, `3090.52`, `5038.84`, `1144.11`, `799.80`).\n   - Convert every amount to a single common base currency (USD). Use these conversion factors:\n     - EUR \u2192 multiply by ~1.10 (\u20ac741.37 \u2192 815.51; \u20ac5,645.96 \u2192 6210.56; \u20ac5,609.27 \u2192 6170.20; \u20ac5,285.21 \u2192 6606.51; \u20ac4601.42 \u2192 5061.56; \u20ac1837.10 \u2192 2020.81; \u20ac3,734.95 \u2192 4108.45).\n     - GBP \u2192 multiply by ~1.25 (2751.23 GBP \u2192 3439.04; 1753.39 GBP \u2192 2191.74; 529.14 GBP \u2192 661.43; 1630.58 GBP \u2192 2038.23).\n     - USD \u2192 keep as-is.\n   - Use the converted amount, not the raw amount, in the output.\n   - Prefix the amount with a minus sign only when the text explicitly states it is a refund of money received back (e.g., \"Refund of $... received from ...\"). Do NOT add a minus sign for ordinary payments, reimbursements, or simple \"received\" phrasing without the explicit word \"Refund\". For example, \"Maria Smith received \u20ac3,734.95\" \u2192 `4108.45` (positive), and \"Murphy, Olga received 5128.15 USD\" \u2192 `5128.15` (positive). Only \"Refund of $3,720.36 received from ...\" \u2192 `-3720.36`.\n   - Note the amount field itself never contains the word \"Field\".\n\n4. CATEGORY (field 4):\n   - Uppercase category token derived from the purpose in the text:\n     - consulting, tax preparation \u2192 `SERVICES`\n     - laptop, two monitors \u2192 `CAPEX`\n     - hardware/equipment purchases such as docking stations or monitors \u2192 `HARDWARE`\n     - train tickets, rental car, flights, travel-related items \u2192 `TRAVEL`\n     - brochure layout, photography, or other creative work \u2192 `CREATIVE`\n   - Use the category that matches the purpose even if the item is phrased as a purchase (e.g., \"a laptop\" \u2192 CAPEX, \"a rental car\" \u2192 TRAVEL).\n   - Distinguish carefully: a laptop or computer is `CAPEX`, but a docking station or comparable peripheral/equipment item is `HARDWARE`.\n   - Never leave the field empty.\n\nAdditional rules:\n- Ignore the office/location bracket; it is not part of the 4-field output.\n- Ignore transaction verbs like \"Paid\", \"Reimbursed\", \"Refund\", \"received\" except for the refund sign rule on the amount.\n- Do not add extra fields (no separate Currency, Location, Office, Purpose, Status, or Item fields).\n- Return exactly one line, e.g.:\n  `CHEN, Fatima | 2023-10-06 | 815.51 | SERVICES`",
+   "val_scores": [
+    0.0,
+    0.89375,
+    0.88125,
+    0.9375,
+    0.94375
+   ],
+   "parents": [
+    [
+     null
+    ],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     1
+    ]
+   ],
+   "total_evals": 360
+  }
+ ],
+ "stats": {
+  "refl_calls": 39,
+  "refl_in": 90387,
+  "refl_out": 47282,
+  "task_gen": 3571,
+  "task_in": 4421211,
+  "task_out": 49767
+ },
+ "args": {
+  "tag": "e6",
+  "tasks": "triage,ledger",
+  "seeds": "0,1,2,3,4",
+  "budget": 300,
+  "workers": 10,
+  "max_cost": 2.0
+ }
+}

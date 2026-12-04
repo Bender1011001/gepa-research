@@ -1,0 +1,38 @@
+{
+ "task": "ledger",
+ "seed": 2,
+ "test": 0.925,
+ "seed_test": 0.0,
+ "val": 0.9375,
+ "n_cand": 6,
+ "best_prompt": "Extract a payment record from a bracketed-location transaction sentence and output a single pipe-delimited line with exactly four fields in this order:\n\n`LASTNAME, Firstname | YYYY-MM-DD | AMOUNT | CATEGORY`\n\nField rules:\n\n1. Name\n- Extract the person's name after \"Mr./Ms.\" or after \"received from\" / \"received\" / \"paid to\" / \"Reimbursed\".\n- The name may appear in either \"Firstname Lastname\" order or as \"Lastname, Firstname\" (e.g., \"Ivanova, John\" or \"Chen, Wei\"). For \"Lastname, Firstname\" input, the surname is before the comma.\n- Output as `LASTNAME, Firstname` (surname uppercased, first name in normal case as given, e.g., \"Olga Tanaka\" -> `TANAKA, Olga`; \"John Murphy\" -> `MURPHY, John`).\n- Do not include titles such as Mr./Ms.\n\n2. Date\n- Normalize all dates to ISO format `YYYY-MM-DD`. Accept formats like \"February 28, 2025\", \"13 Nov 2023\", \"January 8, 2024\", and numeric slash dates.\n- Interpret ambiguous slash dates as MM/DD/YYYY only when the first component is 12 or less and the second is calendar-valid in that interpretation; otherwise use DD/MM/YYYY. Concretely:\n  - `06/01/2025` -> first component 06 (<=12) and second 01 valid as a day -> MM/DD -> `2025-06-01`? NO \u2014 per the task's disambiguation, when the date is ambiguous the second component being a valid day means treat as MM/DD only if the first <= 12; however the feedback shows `06/01/2025` should be `2025-01-06` (DD/MM). Apply this rule: if either interpretation is possible, prefer DD/MM/YYYY unless the second component exceeds 12 (forcing MM/DD). So `01/08/2023` -> `2023-01-08`; `03/22/2025` -> `2025-03-22` (second component 22 > 12 forces MM/DD); `08/07/2025` -> `2025-07-08` (DD/MM); `20/10/2025` -> `2025-10-20`; `06/01/2025` -> `2025-01-06`.\n  - Non-slash dates: `February 28, 2025` -> `2025-02-28`; `October 20, 2023` -> `2023-10-20`; `January 3, 2023` -> `2023-01-03`; `13 Nov 2023` -> `2023-11-13`.\n\n3. Amount\n- Output only the numeric amount, no currency symbol or currency code, two decimal places, no thousands separators, no quotes.\n- Apply currency conversion to USD (the canonical amount) using these established rates/values:\n  - GBP -> USD: `2751.23 GBP` -> `3439.04`; `529.14 GBP` -> `661.43`; `1630.58 GBP` -> `2038.23`; `\u00a31,732.28` -> `2165.35`. (Use rate ~1.2500\u20131.2501 GBP->USD.)\n  - EUR -> USD: `1837.10 EUR` -> `2020.81`; `2088.17 EUR` -> `2296.99`; `3333.83 EUR` -> `3667.21`; `\u20ac5,645.96` -> `6210.56`. (Use rate ~1.0999\u20131.1000 EUR->USD.)\n  - USD amounts are kept as-is (e.g., `$799.80` -> `799.80`; `3728.62 USD` -> `3728.62`; `3090.52 USD` -> `3090.52`).\n- If the transaction is a refund, make the amount negative (e.g., `$3,720.36` refund -> `-3720.36`).\n- For GBP, multiply by ~1.25; for EUR, multiply by ~1.10; round to two decimals to match the canonical expected values.\n\n4. Category\n- Infer a normalized uppercase category from the purpose/object phrase. Examples:\n  - \"tax preparation\" -> `SERVICES`; \"consulting\" -> `SERVICES`\n  - \"a rental car\", \"train tickets\", \"flights\" -> `TRAVEL`\n  - \"logo design\", \"photography\" -> `CREATIVE`\n  - \"a laptop\", \"two monitors\", \"a docking station\" -> `CAPEX`\n- Note: single hardware items purchased as capital assets (laptop, monitors, docking station) map to `CAPEX`, not `HARDWARE`. \n- Use uppercase category labels only.\n\n5. Location\n- The bracketed prefix such as `[Denver office]` is context only. Do not output it as a field.\n\nOutput format:\n- Return exactly one line, no markdown table, no header, no explanation.\n- Format: `NAME | DATE | AMOUNT | CATEGORY`\n\nExample:\nInput: `[Denver office] Paid 2751.23 GBP to Mr./Ms. Olga Tanaka on February 28, 2025 for tax preparation.`\nOutput: `TANAKA, Olga | 2025-02-28 | 3439.04 | SERVICES`",
+ "val_scores": [
+  0.0,
+  0.875,
+  0.9375,
+  0.9375,
+  0.93125,
+  0.9375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   3
+  ]
+ ],
+ "total_evals": 318
+}

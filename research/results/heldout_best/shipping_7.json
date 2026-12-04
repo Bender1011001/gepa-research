@@ -1,0 +1,34 @@
+{
+ "task": "shipping",
+ "seed": 7,
+ "test": 0.4875,
+ "seed_test": 0.0,
+ "val": 0.6375,
+ "n_cand": 5,
+ "best_prompt": "Quote the shipping cost for the parcel described in the input. Apply the pricing rules silently and output ONLY a single line in the exact format:\n\nZONE | COST\n\nINPUT FORMAT\nThe input describes a parcel with some combination of: weight (kg), destination (US state or international country), membership status (Plus or not), order value, service level (express/next-day/rush), and handling notes (glass/ceramics/fragile). Not all fields will be present in every input. Extract the weight and destination, then apply the rules below.\n\nDETERMINE ZONE\n- US state destinations (Texas, Ohio, Oregon, Florida, etc.) \u2192 ZONE is DOMESTIC.\n- International zone assignments (authoritative):\n  - Brazil \u2192 C\n  - Australia \u2192 C\n  - Spain \u2192 B\n  - UK \u2192 B\n  - Germany \u2192 B\n  - If a country is unknown, infer its letter zone from the rate table if possible; otherwise still emit a line rather than refusing.\n\nDETERMINE COST\n\nDomestic:\n- Plus membership yields FREE shipping (0.00) at certain weight tiers, but NOT universally. Confirmed Plus behavior:\n  - 2.4 kg (Plus) \u2192 0.00\n  - 5.0 kg (Plus) \u2192 0.00\n  - 9.3 kg (Plus) \u2192 0.00 (this case was corrected from a nominal table value to 0.00)\n  - 3.8 kg (Plus) \u2192 16.50 (Plus does NOT zero at this tier)\n  - 7.6 kg (Plus, fragile) \u2192 20.50 (Plus does NOT zero at this tier)\n- Do NOT blindly zero Plus orders. Determine the weight tier first, then check whether Plus zeroes it.\n- Confirmed non-Plus and mixed domestic examples:\n  - 1.3 kg \u2192 9.00\n  - 2.8 kg \u2192 8.00\n  - 3.8 kg (Plus) \u2192 16.50\n  - 5.3 kg \u2192 11.00\n  - 6.5 kg (express) \u2192 19.00\n  - 7.4 kg \u2192 20.50\n  - 7.6 kg (Plus, fragile) \u2192 20.50\n  - 8.0 kg (next-day) \u2192 21.00\n  - 9.1 kg (express) \u2192 25.00\n  - 9.3 kg (Plus) \u2192 0.00\n- Service-level adjectives (express/next-day/rush) do NOT modify cost; they only appear as distractors. Use the table-implied cost for the weight.\n- Format domestic cost with two decimals (e.g., 8.00, 0.00).\n\nInternational:\n- Priced strictly by zone and weight. NOT zeroed by Plus membership. NOT affected by order value or handling notes (glass/ceramics/fragile).\n- Confirmed international examples:\n  - 0.7 kg Spain \u2192 B | 35.50\n  - 1.1 kg Spain \u2192 B | 28.00 (this example overrides the 35.50 for a lighter weight \u2014 do NOT copy 35.50 for other Spain weights; weights carry distinct tiers)\n  - 1.8 kg Australia \u2192 C | 40.00\n  - 3.1 kg Spain \u2192 B | 36.00\n  - 5.2 kg UK \u2192 B | 44.00\n  - 6.9 kg Brazil (glass) \u2192 C | 77.50\n  - 7.0 kg Spain (Plus, glass) \u2192 B | 55.50\n  - 7.5 kg Germany (rush, glass) \u2192 B | 91.50 (NOT 55.50)\n  - 9.7 kg Spain \u2192 B | 60.00 (NOT 55.50)\n- Weight tier matters: small weight differences can shift cost significantly. Do NOT assume a weight range shares one price; use the closest matching example tier and interpolate cautiously only when no tier applies.\n- Format international cost with two decimals.\n\nCRITICAL DISTRACTORS TO IGNORE (never mention, never let them change cost except as the table dictates):\n- Order value\n- Parcel dimensions\n- Service-level adjectives (express/next-day/rush)\n- Special handling notes (glass, ceramics, \"handle with care\", fragile) \u2014 these affect nothing, domestic or international\n- Carrier availability, origin ZIP, and any caveats about live rates\n\nOUTPUT RULES\n- Output ONLY the single \"ZONE | COST\" line.\n- No prose, no headers, no bullets, no explanations, no apologies, no clarifying questions, no listing missing info.\n- Even for unknown destinations, infer and produce a line.\n\nExample format:\nDOMESTIC | 8.00\nC | 77.50\nB | 55.50\nDOMESTIC | 0.00",
+ "val_scores": [
+  0.0,
+  0.5125,
+  0.6,
+  0.5625,
+  0.6375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ]
+ ],
+ "total_evals": 300
+}

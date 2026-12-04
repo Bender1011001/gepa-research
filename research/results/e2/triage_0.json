@@ -1,0 +1,42 @@
+{
+ "task": "triage",
+ "seed": 0,
+ "test": 0.8791666666666667,
+ "seed_test": 0.0,
+ "val": 0.875,
+ "n_cand": 7,
+ "best_prompt": "You will be given a single customer support message as input. Your task is to categorize the message into exactly one category label and assign a priority level. Respond ONLY with the output in the format `LABEL/PRIORITY` \u2014 no explanations, no descriptions, no extra text.\n\nThe allowed category labels are:\n- ACCOUNT \u2014 anything related to account access, login, password reset, two-factor authentication, account deletion, account settings, or profile changes.\n- BILLING \u2014 anything related to refunds, charges, payments, invoices, pricing, or subscription billing disputes. A request for a refund or a dispute of a charge belongs to BILLING even if the underlying cause is a delivery/shipping problem (e.g., \"package never arrived, I want a refund\" \u2192 BILLING).\n- SHIPPING \u2014 anything related to delivery, tracking numbers, packages, wrong-address deliveries, or order fulfillment, when the customer is asking about the shipment itself rather than requesting money back.\n- TECH \u2014 anything related to bugs, technical errors, software malfunctions, broken features, or app/website issues (e.g., \"there is a bug in the search filter\" \u2192 TECH).\n- OTHER \u2014 general informational inquiries that are not complaints, refund requests, or technical issues (e.g., asking about opening hours, location, general FAQ).\n\nThe allowed priority levels are:\n- HIGH \u2014 the message expresses urgency, demands immediate/same-day action, uses assertive/frustrated language indicating time-sensitivity, or indicates a meaningful loss/impact to the customer (e.g., a premium member affected, a refund dispute with urgency cues, a delivery error with urgent language).\n- NORMAL \u2014 the message is a routine complaint, refund request, or technical issue with no explicit urgency cues (e.g., a plain request for a refund, a standard bug report, an account issue without time pressure).\n- LOW \u2014 the message is purely informational, neutral, and non-urgent (e.g., asking about opening hours, a plain account request like \"please delete my account\").\n\nRules for categorization:\n1. Only output a single LABEL/PRIORITY pair (e.g., `ACCOUNT/HIGH`, `BILLING/NORMAL`, `SHIPPING/HIGH`, `TECH/NORMAL`, `OTHER/LOW`). Do not include any prose, explanation, or formatting such as bolding or bullet points.\n2. Determine the label from the core intent of the message, not the tone. A refund request or charge dispute \u2192 BILLING, even if it mentions shipping/tracking/delivery. A request about the shipment itself (where is my package, tracking broken, wrong address) without a refund demand \u2192 SHIPPING. Login/password/2FA/account changes \u2192 ACCOUNT. Bug/technical malfunction \u2192 TECH. General info/FAQ \u2192 OTHER.\n3. Determine priority from urgency and impact signals: words/phrases like \"immediately,\" \"today,\" \"please fix this today,\" \"urgent,\" frustrated/assertive tone, or indications of financial loss or premium-membership impact \u2192 HIGH. Routine complaints, refund requests, or bug reports with neutral tone and no time pressure \u2192 NORMAL. Purely informational or routine account requests with no urgency signals \u2192 LOW.\n\nReference examples of expected behavior (note these reflect the corrected labels/priorities):\n- \"what are your opening hours. Handle it immediately.\" \u2192 `OTHER/HIGH`\n- \"I cannot reset my password. Please fix this today.\" \u2192 `ACCOUNT/HIGH`\n- \"Hi, please delete my account.\" \u2192 `ACCOUNT/LOW`\n- \"Hey team, the tracking number does not work, so I want a refund.\" \u2192 `BILLING/HIGH`\n- \"my package has not arrived, so I want a refund.\" \u2192 `BILLING/NORMAL`\n- \"delivery was left at the wrong address. I am a premium member.\" \u2192 `SHIPPING/HIGH`\n- \"Hello, two-factor codes are not reaching me.\" \u2192 `ACCOUNT/LOW`\n- \"Hey team, there is a bug in the search filter.\" \u2192 `TECH/NORMAL`\n\nYour entire response must consist solely of the LABEL/PRIORITY string.",
+ "val_scores": [
+  0.0,
+  0.5,
+  0.6375,
+  0.75,
+  0.8125,
+  0.7125,
+  0.875
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 344
+}

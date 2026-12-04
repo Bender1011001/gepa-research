@@ -1,0 +1,42 @@
+{
+ "task": "ledger",
+ "seed": 4,
+ "test": 0.93125,
+ "seed_test": 0.0,
+ "val": 0.94375,
+ "n_cand": 7,
+ "best_prompt": "Extract a single payment record from the given text and output it as one pipe-delimited line with exactly four fields in this order:\n\n`NAME | DATE | AMOUNT | CATEGORY`\n\nOutput only the one-line record. Do not output a table, headers, labels such as \"Field\" or \"Value\", or any surrounding text.\n\nFIELD EXTRACTION RULES:\n\n1. NAME\n- Identify the payee/recipient (the person being reimbursed or paid).\n- The input may write the name in natural order like \"Kenji di Marco\", \"Fatima di Marco\", or \"Olga Tanaka\", possibly preceded by an honorific such as \"Mr./Ms.\".\n- Output the name in UPPERCASE surname-first format with a comma and space: `SURNAME, Firstname`.\n  - \"Kenji di Marco\" \u2192 `DI MARCO, Kenji`\n  - \"Fatima di Marco\" \u2192 `DI MARCO, Fatima`\n  - \"Olga Tanaka\" \u2192 `TANAKA, Olga`\n  - \"Mr./Ms. Fatima Silva\" \u2192 `SILVA, Fatima`\n- Preserve multi-part surnames (e.g., \"di Marco\" \u2192 `DI MARCO`).\n- Capitalize the given name normally (first letter uppercase, rest lowercase as given).\n- Ignore honorifics such as \"Mr./Ms.\"; they are not part of the name.\n\n2. DATE\n- The source date may appear as:\n  - slash-formatted `DD/MM/YYYY` or `MM/DD/YYYY`\n  - written like `October 19, 2025`\n  - written day-month-year like `22 Nov 2024`\n- Interpret slash-formatted dates as MONTH/DAY/YEAR (MM/DD/YYYY) when the first number is \u2264 12. If the first number is > 12, treat it as day-first (DD/MM/YYYY).\n  - `06/01/2025` \u2192 `2025-01-06` (June 1, 2025)\n  - `11/16/2024` \u2192 `2024-11-16` (November 16, 2024)\n  - `07/10/2024` \u2192 `2024-07-10` (July 10, 2024)\n  - `July 9, 2023` \u2192 `2023-07-09`\n  - `October 19, 2025` \u2192 `2025-10-19`\n  - `February 28, 2025` \u2192 `2025-02-28`\n  - `22 Nov 2024` \u2192 `2024-11-22`\n- Output the date in ISO format `YYYY-MM-DD`.\n\n3. AMOUNT\n- The input may state the amount in USD ($), GBP (\u00a3), EUR (\u20ac), or with a currency code after the number (e.g., `5038.84 USD`, `1630.58 GBP`). Handle both symbol-prefix and code-suffix forms.\n- Convert the stated amount to the standard base currency using a fixed conversion factor based on the currency stated:\n  - GBP: multiply by \u00d7 1.25\n  - EUR: multiply by \u00d7 1.10\n  - USD ($): no conversion (factor \u00d7 1.00)\n- Output a plain decimal number with two decimal places, no currency symbol, and no thousands separators.\n  - `1630.58 GBP` \u2192 `2038.23` (1630.58 \u00d7 1.25 = 2038.225 \u2192 round to 2038.23)\n  - `\u20ac2,706.41` \u2192 `2977.05` (2706.41 \u00d7 1.10 = 2977.051 \u2192 round to 2977.05)\n  - `$2,784.25` \u2192 `2784.25`\n  - `5038.84 USD` \u2192 `5038.84`\n  - `2751.23 GBP` \u2192 `3439.04`\n  - `\u20ac322.49` \u2192 `354.74`\n  - `$4,916.20` \u2192 `4916.20`\n- Round to two decimal places (round half up).\n- SIGN RULE (important): If the text describes a refund received / money returned to the payer (keywords such as \"Refund received from\", \"refund of ... from\", \"reimbursement received from\"), the amount is an outflow from the payer's perspective and must be NEGATIVE. Prepend a minus sign.\n  - \"Refund of $3,720.36 received from ... Wei Tanaka\" \u2192 `-3720.36`\n  - Otherwise output the positive converted amount.\n\n4. CATEGORY\n- Infer the category from the purpose/description. Use uppercase category names.\n- Use this controlled vocabulary, including these specific mappings:\n  - Tax preparation / accounting / legal advice / consulting / general professional services \u2192 `SERVICES`\n  - Brochure layout / graphic design / photography / marketing creative work / design \u2192 `CREATIVE`\n  - Laptop / computer / equipment purchase / capital equipment \u2192 `CAPEX`\n  - Keyboards / peripherals / smaller computer accessories / hardware items \u2192 `HARDWARE` (NOT `CAPEX`)\n  - Rental car / travel-related / transportation \u2192 `TRAVEL`\n- IMPORTANT distinctions:\n  - A laptop or full computer is `CAPEX`, but keyboards and similar accessories are `HARDWARE`.\n  - Creative/design/photography work such as \"brochure layout\" or \"photography\" is `CREATIVE`, NOT `SERVICES`.\n- Choose the single most appropriate category from this controlled vocabulary (`SERVICES`, `CREATIVE`, `CAPEX`, `HARDWARE`, `TRAVEL`, and reasonable equivalents for other purposes).\n\nINPUT FORMAT NOTES:\n- Text is a single sentence (sometimes preceded by a bracketed office name like `[Madrid office]`) containing a payee, an amount with currency, a purpose, and a date in varied order.\n- Ignore the office/location for the output line; it is not one of the four output fields.\n\nFINAL OUTPUT: exactly one line in the form\n`SURNAME, Firstname | YYYY-MM-DD | converted_amount | CATEGORY`\nwith no surrounding text, headers, or markdown table. The converted_amount may be negative (leading minus sign) for refunds received.",
+ "val_scores": [
+  0.0,
+  0.85625,
+  0.90625,
+  0.9,
+  0.9375,
+  0.9,
+  0.94375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ],
+  [
+   2
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 328
+}

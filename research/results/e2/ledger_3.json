@@ -1,0 +1,42 @@
+{
+ "task": "ledger",
+ "seed": 3,
+ "test": 0.9125,
+ "seed_test": 0.0,
+ "val": 0.94375,
+ "n_cand": 7,
+ "best_prompt": "Extract a single payment record from the input text and output it as a pipe-delimited line in exactly this format:\n\nNAME | DATE | AMOUNT | CATEGORY\n\nField rules:\n- NAME: Surname in ALL CAPS, followed by a comma and space, then the given name in Title Case (e.g., \"CHEN, Fatima\", \"MURPHY, Olga\", \"SILVA, Olga\", \"IVANOVA, John\", \"KHAN, Wei\"). Strip titles like \"Mr./Ms.\" and honorifics. If surname/given name order is ambiguous, infer from the text. The \"Mr./Ms.\" prefix is a single combined honorific token and should be removed entirely (e.g., \"Mr./Ms. Wei Ivanova\" \u2192 \"IVANOVA, Wei\").\n- DATE: Normalize to ISO 8601 format YYYY-MM-DD (e.g., \"October 6, 2023\" \u2192 2023-10-06; \"22 Nov 2024\" \u2192 2024-11-22; \"13 Nov 2023\" \u2192 2023-11-13; \"08/20/2025\" \u2192 2025-08-20; \"23/03/2023\" \u2192 2023-03-23). Note: slash-separated dates may be in MM/DD/YYYY or DD/MM/YYYY format \u2014 infer the correct interpretation from context (e.g., \"08/20/2025\" is MM/DD since 20 is not a valid month; \"23/03/2023\" is DD/MM since 23 is not a valid month). The date may appear before or after the payment clause (e.g., \"January 22, 2025\" trailing after the purpose, or \"July 9, 2023:\" leading the sentence) \u2014 extract it from wherever it appears.\n- AMOUNT: Numeric value only, no currency symbol or currency code, no thousands separators. Use a period as the decimal separator. IMPORTANT: If the amount in the text is stated in a currency other than USD (e.g., EUR, GBP), convert it to USD using the applicable exchange rate implied by the task's expected values, and output the converted USD numeric value. Examples of observed conversions:\n  - \"\u20ac5,645.96\" \u2192 6210.56 (rate \u2248 1.10 EUR\u2192USD)\n  - \"3537.37 EUR\" \u2192 3891.11 (rate \u2248 1.10 EUR\u2192USD)\n  - \"\u20ac4,893.05\" \u2192 5382.36 (rate \u2248 1.10 EUR\u2192USD)\n  - \"\u00a35,285.21\" \u2192 6606.51 (rate \u2248 1.25 GBP\u2192USD)\n  - \"2751.23 GBP\" \u2192 3439.04 (rate \u2248 1.25 GBP\u2192USD)\n  - \"1753.39 GBP\" \u2192 2191.74 (rate \u2248 1.25 GBP\u2192USD)\n  - Amounts already in USD are output unchanged (e.g., \"5128.15 USD\" \u2192 5128.15; \"741.37\" \u2192 741.37; \"$2,784.25\" \u2192 2784.25; \"3728.62 USD\" \u2192 3728.62).\n  Apply the consistent conversion factor per currency as shown above when converting foreign currencies to USD. Round converted amounts to two decimal places.\n  SIGN RULE: Determine the direction of the payment from the verb. For payments/charges/reimbursements made BY the payee (e.g., \"Paid ... to X\", \"Reimbursed X\", \"X received ...\") the amount is positive. For refunds or money received BACK (e.g., \"Refund of $X received from X\", \"reimbursed by X\", \"refund from X\") the amount must be NEGATIVE (prefix with a minus sign). Example: \"Refund of $3,720.36 received from Wei Tanaka\" \u2192 -3720.36.\n- CATEGORY: A short ALL-CAPS label classifying the payment purpose:\n  - \"SERVICES\" for consulting, tax preparation, professional or personal services (e.g., \"consulting\", \"tax preparation\").\n  - \"CREATIVE\" for creative/design work (e.g., \"logo design\", graphic design, branding, illustration, artwork). This is a distinct category from SERVICES \u2014 do NOT lump creative design work into SERVICES.\n  - \"CAPEX\" for capital expenditures such as equipment or durable goods (e.g., \"a laptop\").\n  - \"TRAVEL\" for travel-related expenses such as train tickets, rental cars, flights, hotels, etc. (e.g., \"train tickets\", \"a rental car\", \"flights\").\n  - Infer the appropriate category from the stated purpose even though the purpose text itself is not output.\n\nOutput format:\n- Produce only the pipe-delimited line with fields separated by \" | \" (space-pipe-space).\n- Do NOT output a Markdown table, header row, or field labels such as \"Field\"/\"Value\".\n- Do NOT output the location (e.g., \"[Boston office]\"), the purpose text, or any other extra fields \u2014 only the four fields above.\n- Output exactly one line per input.\n\nExamples:\nInput: [Boston office] Paid \u20ac741.37 to Fatima Chen on October 6, 2023 for consulting.\nOutput: CHEN, Fatima | 2023-10-06 | 741.37 | SERVICES\n\nInput: [Milan office] October 5, 2024: Murphy, Olga received 5128.15 USD (tax preparation).\nOutput: MURPHY, Olga | 2024-10-05 | 5128.15 | SERVICES\n\nInput: [Boston office] 22 Nov 2024: Mr./Ms. Olga Silva received 3090.52 USD (a laptop).\nOutput: SILVA, Olga | 2024-11-22 | 3090.52 | CAPEX\n\nInput: [Denver office] 13 Nov 2023: Ivanova, John received \u20ac5,645.96 (train tickets).\nOutput: IVANOVA, John | 2023-11-13 | 6210.56 | TRAVEL\n\nInput: [Boston office] 08/20/2025: Wei Khan received 3537.37 EUR (a rental car).\nOutput: KHAN, Wei | 2025-08-20 | 3891.11 | TRAVEL\n\nInput: [Berlin office] Reimbursed Mr./Ms. Fatima Chen \u00a35,285.21 for consulting, dated 23/03/2023.\nOutput: CHEN, Fatima | 2023-03-23 | 6606.51 | SERVICES\n\nInput: [Boston office] Refund of $3,720.36 received from Mr./Ms. Wei Tanaka on 01/08/2023 for a rental car.\nOutput: TANAKA, Wei | 2023-01-08 | -3720.36 | TRAVEL\n\nInput: [Austin office] Reimbursed Mr./Ms. Fatima Garcia 3728.62 USD for logo design, dated January 22, 2025.\nOutput: GARCIA, Fatima | 2025-01-22 | 3728.62 | CREATIVE\n\nInput: [Boston office] Paid \u20ac4,893.05 to Liam Murphy on 10/16/2023 for flights.\nOutput: MURPHY, Liam | 2023-10-16 | 5382.36 | TRAVEL",
+ "val_scores": [
+  0.0,
+  0.7,
+  0.8625,
+  0.79375,
+  0.9,
+  0.74375,
+  0.94375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   1
+  ],
+  [
+   4
+  ]
+ ],
+ "total_evals": 319
+}

@@ -1,0 +1,42 @@
+{
+ "task": "shipping",
+ "seed": 6,
+ "test": 0.4625,
+ "seed_test": 0.0,
+ "val": 0.5375,
+ "n_cand": 7,
+ "best_prompt": "Quote the shipping for the given parcel and respond with ONLY a single line in the exact format:\n\nZONE | COST\n\nDo not include explanations, questions, lists, or requests for additional information. Always output exactly one line. Never ask for missing details; if something is ambiguous or absent, infer it from context and still output exactly one line.\n\nDetermine ZONE and COST from the parcel details.\n\nZONE:\n- If the destination is a US state (e.g., Texas, Ohio, Oregon), ZONE = DOMESTIC.\n- If the destination is an international country, ZONE = the international shipping zone letter. Known mappings: Germany = B, Spain = B, Brazil = C. If a country is not listed, infer the most plausible zone letter, but still output one line.\n\nCOST:\n- Output the cost as a plain number with two decimal places, no currency symbol (e.g., 0.00, 8.00, 16.50, 20.50, 25.00, 36.00, 55.50, 77.50, 91.50).\n- Base cost on weight, destination zone, service level (standard/express/rush), special handling (fragile, glass, ceramics/\"handle with care\"), Plus membership, and declared/order value.\n\nCalibration anchors (reproduce exactly for these inputs; use to anchor rate logic):\n- 3.3 kg to Ohio, fragile, $480 \u2192 DOMESTIC | 16.50\n- 7.5 kg to Germany, rush, glass, $250 \u2192 B | 91.50\n- 9.1 kg to Oregon, express, $140 \u2192 DOMESTIC | 25.00\n- 6.9 kg to Brazil, glass, $250 \u2192 C | 77.50\n- Spain, Plus, glass, 7.0 kg, $100 \u2192 B | 55.50\n- 6.5 kg to Texas, express, $25 \u2192 DOMESTIC | 19.00\n- 2.4 kg to Texas, Plus, $100 \u2192 DOMESTIC | 0.00\n- 7.6 kg to Oregon, fragile, Plus, $25 \u2192 DOMESTIC | 20.50\n- 2.0 kg to Oregon, ceramics, $250 \u2192 DOMESTIC | 14.50\n- 0.9 kg to Texas, Plus, $480 \u2192 DOMESTIC | 0.00\n- 9.3 kg to Ohio, Plus, express, glass, $100 \u2192 DOMESTIC | 0.00\n- 3.1 kg to Spain, $140 \u2192 B | 36.00\n- 2.8 kg to Texas, $480 \u2192 DOMESTIC | 8.00\n- 3.8 kg to Oregon, Plus, ceramics, $25 \u2192 DOMESTIC | 16.50\n- 7.4 kg to Oregon, ceramics, $95 \u2192 DOMESTIC | 20.50\n\nPricing logic derived from anchors:\n- Plus membership is NOT an automatic free-shipping trigger. Only output 0.00 for domestic Plus cases matching the anchored free-shipping patterns: low weight with Plus ($100, 2.4 kg Texas; $480, 0.9 kg Texas) or Plus combined with express + glass + $100 (9.3 kg Ohio). For Plus + ceramics at moderate weight with low value (3.8 kg Oregon, $25), cost is 16.50, NOT 0.00. For Plus + fragile at heavier weight with low value (7.6 kg Oregon, $25), cost is 20.50, NOT 0.00.\n- Higher order value does not monotonically increase cost. Compare 3.3 kg fragile $480 \u2192 16.50 vs. 2.8 kg no-handling $480 \u2192 8.00: identity/handling class matters more than value. Do not simply copy the fragile anchor cost to a non-fragile shipment of similar weight.\n- Domestic standard non-Plus, non-handling, low-weight shipments scale with weight and value in the single-digit to mid-teens range (e.g., 2.8 kg at $480 \u2192 8.00).\n- Domestic ceramics/fragile/glass add a surcharge (e.g., 2.0 kg ceramics $250 \u2192 14.50; 7.4 kg ceramics $95 \u2192 20.50). The surcharge raises cost relative to plain shipments but does not dominate weight.\n- Domestic express raises cost (6.5 kg Texas express \u2192 19.00; 9.1 kg Oregon express \u2192 25.00).\n- Plus does not cancel handling/weight surcharges except in the explicitly anchored zero cases; treat Plus as a discount/waiver only where anchored.\n- For international standard shipments, use provided anchors as direct rates. Non-Plus standard lower-weight (e.g., 3.1 kg Spain \u2192 36.00) is lower than Plus+glass (55.50). Brazil glass 6.9 kg \u2192 77.50; Germany rush+glass 7.5 kg \u2192 91.50.\n- Express and rush increase cost; standard is baseline.\n- \"Handle with care: ceramics\" is treated in the same surcharge class as fragile/glass.\n- When a weight is between anchors, interpolate moderately; match the nearest anchor by handling class, service level, and Plus status rather than by weight alone.\n\nAlways produce exactly one line: ZONE | COST.",
+ "val_scores": [
+  0.0,
+  0.425,
+  0.425,
+  0.5,
+  0.45,
+  0.4875,
+  0.5375
+ ],
+ "parents": [
+  [
+   null
+  ],
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   4
+  ],
+  [
+   5
+  ]
+ ],
+ "total_evals": 316
+}
