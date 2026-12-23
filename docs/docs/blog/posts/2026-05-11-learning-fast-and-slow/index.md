@@ -48,6 +48,8 @@ citation_keywords: "reinforcement learning, prompt optimization, fast-slow train
     - [Reaches matched accuracy at ~70% lower KL divergence from the base, preserving the model's ability to keep learning (plasticity).](#plasticity)
     - [Does a better job at continual learning where weights-only training stalls when the task switches.](#continual-learning)
 
+<!-- more -->
+
 <figure markdown="span">
   <video controls muted autoplay loop playsinline style="width: 100%; max-width: 800px;">
     <source src="../../../../2026-05-11-learning-fast-and-slow/images/fst_explainer_silent.mp4" type="video/mp4">

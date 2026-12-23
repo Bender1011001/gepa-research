@@ -412,12 +412,12 @@ pip install gepa
     <span class="stat-label">Cost Reduction</span>
     <span class="stat-desc">Open-source models beat Claude Opus 4.1 at Databricks</span>
   </a>
-  <a href="blog/introducing-optimize-anything/#6-agent-architecture-discovery-arc-agi" class="stat-card">
+  <a href="blog/2026/02/18/introducing-optimize-anything/#appendix-f-arc-agi-agent-architecture-discovery" class="stat-card">
     <span class="stat-number">32→89</span>
     <span class="stat-label">Gains on ARC-AGI</span>
     <span class="stat-desc">Agent architecture evolved from 10 lines to 300+</span>
   </a>
-  <a href="blog/introducing-optimize-anything/#4-ai-driven-systems-research-cloudcast-cant-be-late" class="stat-card">
+  <a href="blog/2026/02/18/introducing-optimize-anything/#appendix-d-cloudcast" class="stat-card">
     <span class="stat-number">40.2%</span>
     <span class="stat-label">Cost Savings</span>
     <span class="stat-desc">Cloud scheduling policy discovered by GEPA</span>

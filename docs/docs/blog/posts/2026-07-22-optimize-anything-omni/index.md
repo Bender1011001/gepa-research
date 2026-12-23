@@ -33,6 +33,8 @@ citation_keywords: "text optimization, LLM-driven optimization, prompt optimizat
 !!! tip ""
     **TL;DR.** `optimize_anything` is now **engine-pluggable** and **pipeline-composable**: one argument (`engine=`) dispatches the same optimization task to any supported engine, such as GEPA, [AutoResearch](https://github.com/karpathy/autoresearch), or [Meta-Harness](https://arxiv.org/abs/2603.28052), and the engines compose into multi-stage pipelines as well. Using [Terrarium](https://github.com/gepa-ai/terrarium), our new evaluation framework that runs every optimizer to a curated set of task with a matched budget, we find that **no single optimizer dominates** on [Frontier-CS](https://arxiv.org/abs/2512.15699), but the meta-optimizer **<span class="gradient-code">omni</span>** beats every standalone optimizer under a matched \$20 budget.
 
+<!-- more -->
+
 <figure markdown="span">
   ![Bar chart, mean score on Frontier-CS (10 problems, \$20 budget each): GEPA 43.8, AutoResearch 55.4, Meta-Harness 50.9 (gray), and omni 63.2 (dark blue). The omni bar tops every standalone optimizer.](images/omni_bar.png){ style="width: 70%;" }
   <figcaption>On Frontier-CS, the meta-optimizer <span class="gradient-code">omni</span> beats every standalone optimizer.</figcaption>

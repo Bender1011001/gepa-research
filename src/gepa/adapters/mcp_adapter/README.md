@@ -381,7 +381,7 @@ adapter = MCPAdapter(
 - `"sse"` - Server-Sent Events (good for streaming)
 - `"streamable_http"` - HTTP with session management (better for production)
 
-**See also:** The [remote_server.py example](../../examples/mcp_tool_optimization/remote_server.py) for a complete command-line tool.
+The [local MCP example](../../examples/mcp_adapter/mcp_optimization_example.py) shows how to pair the adapter with a test server.
 
 ## Advanced Configuration
 

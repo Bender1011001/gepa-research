@@ -412,17 +412,17 @@ class Evaluator(Protocol):
                 or ``dict[str, str]`` if you passed a dict.
             example: One item from ``dataset``.  **Not passed** in
                 single-task search mode (``dataset=None``).
-            opt_state: *(optional)* Declare ``opt_state: OptimizationState``
-                in your signature to receive historical best evaluations
-                for warm-starting.  This is a **reserved parameter name**
-                — GEPA injects it automatically.
+            **kwargs: Additional context. Declare ``opt_state: OptimizationState``
+                explicitly in your evaluator signature to receive the best
+                historical evaluations. GEPA supplies this reserved argument
+                automatically when requested.
 
         Returns:
             Either ``(score, side_info)`` or just ``score``:
 
             - **score** (float): Higher is better.
             - **side_info** (:data:`SideInfo`): Diagnostic dict (ASI)
-              powering LLM reflection.
+                powering LLM reflection.
 
             If you return score-only, use ``oa.log()`` or
             ``capture_stdio=True`` to provide diagnostic context.

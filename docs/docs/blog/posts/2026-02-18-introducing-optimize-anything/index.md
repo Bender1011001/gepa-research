@@ -52,6 +52,8 @@ Today we are introducing `optimize_anything`, a declarative API that optimizes a
 - [write custom solvers to match and exceed Optuna in blackbox mathematical optimization](#7-blackbox-optimization),
 - and... [model a 3D unicorn](#8-3d-unicorn).
 
+<!-- more -->
+
 <div style="display: flex; align-items: center; justify-content: center; gap: 1rem;" markdown>
 <div style="flex: 1; text-align: center; min-width: 0;" markdown>
 
@@ -343,7 +345,7 @@ The results are striking: GEPA-optimized skills boost resolve rates from 24% to 
 
 <figure markdown="span">
   ![Line chart showing KernelBench performance vs budget. Fast_p(0) (any correct kernel) reaches 100%. Fast_p(1.0) (matching baseline speed) reaches 87%. Fast_p(1.1) (10% faster) reaches 48%. Fast_p(1.2) (20% faster) reaches 25%.](images/kernelbench_results.png)
-  <figcaption>KernelBench results with GEPA (gpt-5 as proposer). 87% of generated kernels match or beat baseline performance; 25% are 20%+ faster.[^kernelbench]</figcaption>
+  <figcaption markdown="span">KernelBench results with GEPA (gpt-5 as proposer). 87% of generated kernels match or beat baseline performance; 25% are 20%+ faster.[^kernelbench]</figcaption>
 </figure>
 
 To gauge the effectiveness of cross-task learning, we take the 10 problems where multi-task mode performed best and re-optimize each from scratch in single-task mode to see whether a dedicated single-task run can beat the multi-task result. The graph below shows that a multi-task mode converges faster and solves more problems across all speedup thresholds.

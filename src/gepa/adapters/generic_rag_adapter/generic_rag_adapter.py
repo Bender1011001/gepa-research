@@ -160,13 +160,13 @@ class GenericRAGAdapter(GEPAAdapter[RAGDataInst, RAGTrajectory, RAGOutput]):
         Args:
             vector_store: Vector store implementation (ChromaDB, Weaviate, etc.)
                 Must implement VectorStoreInterface for similarity search operations.
-            llm_model: LLM client for text generation. Can be:
+            llm_model (str | Callable): Model name or callable client.
                 - String model name (uses litellm for inference)
                 - Callable that takes messages and returns response text
                 - Any object with a callable interface for LLM inference
             embedding_model: Model name for text embeddings (default: "text-embedding-3-small").
                 Used when embedding_function is not provided.
-            embedding_function: Optional custom embedding function that takes text
+            embedding_function (Callable | None): Optional embedding function that takes text
                 and returns List[float]. If None, uses default litellm embeddings.
             rag_config: RAG pipeline configuration dictionary. Keys include:
                 - "retrieval_strategy": "similarity", "hybrid", or "vector"

@@ -32,6 +32,8 @@ our recipe. That is a **+9.0 point** gain while
 spending about **14x less** ($7 vs $102). On IFBench the same recipe wins by
 **+7.5 points** at about **7x less**.
 
+<!-- more -->
+
 First, the primary cost driver in GEPA is the evaluation phase.
 GEPA evaluates each candidate prompt on the full validation set every iteration.
 For every candidate, a task LLM runs the prompt across all of those examples,

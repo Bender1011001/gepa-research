@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 
+{# Material's built-in feed URLs use the plugin defaults. Keep discovery in
+   sync with the custom filenames in mkdocs.yml, including nested pages. #}
+{% block site_meta %}
+  {{ super()
+     | replace('feed_rss_created.xml', config.plugins['rss'].config.feeds_filenames.rss_created)
+     | replace('feed_rss_updated.xml', config.plugins['rss'].config.feeds_filenames.rss_updated) }}
+{% endblock %}
+
 {% block htmltitle %}
   {% if page and page.meta and page.meta.bare_title %}
     <title>{{ page.meta.get("title", page.title) | e }}</title>
@@ -19,10 +27,6 @@
 {% set is_blog_post = page.url and page.url.startswith('blog/2') %}
 {% set is_homepage = page.is_homepage %}
 {% set social_title = page_title if page.meta.bare_title else ((config.site_name ~ ": " ~ page_title) if (config.site_name not in page_title) else page_title) %}
-
-<!-- RSS feed discovery -->
-<link rel="alternate" type="application/rss+xml" title="{{ config.site_name }} Blog" href="{{ config.site_url }}blog/feed.xml">
-<link rel="alternate" type="application/atom+xml" title="{{ config.site_name }} Blog (updated)" href="{{ config.site_url }}blog/feed_updated.xml">
 
 <!--
   NOTE on social_image paths: The blog plugin rewrites page URLs
