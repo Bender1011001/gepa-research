@@ -1,65 +1,52 @@
-# GEPA algorithm research loop
+# Experiment design
 
-This repository is [gepa-ai/gepa](https://github.com/gepa-ai/gepa) at upstream commit `ce5b0d6`, plus a keep-or-revert
-research loop on the optimizer itself. Each experiment changed one thing in `src/gepa/`, ran on the same benchmark and
-seeds as the current best, and was kept only if it beat a decision rule fixed before the first experiment.
+[Results](README.md) · [All decisions](research/LOG.md) · [Machine-readable runs](research/results/)
 
-**Result:** one change survived. The default reflection minibatch size went from 3 to 10
-(`src/gepa/api.py`). It raised mean held-out test score from 0.867 to 0.915 on the development tasks and was confirmed
-on a task never used for any decision: 0.453 to 0.534 (+0.082, paired t = 3.19, 7 of 8 seeds better).
+## Selection and confirmation
 
-Full table and reasoning: [`research/LOG.md`](research/LOG.md).
+Each [task](research/tasks.py) uses a deterministic generator with 30 training, 40 validation and 120 test examples. A grader supplies partial credit and textual feedback. The benchmark reports the mean test score for the candidate returned by the optimizer.
 
-## Why the minibatch matters
+| Stage | Tasks | Seeds per task | Role |
+| --- | --- | ---: | --- |
+| Development | Support ticket triage and payment normalization | 5 | Decide which changes to keep |
+| Confirmation | Shipping quotes with hidden pricing rules | 8 | Compare the selected setting with the original |
 
-GEPA validates every accepted child on the full validation set. In this benchmark that used about 80% of the metric-call
-budget (40 rollouts per accepted child), so a run only got about six improvement steps. A larger reflection minibatch
-gives each reflection more evidence, so each of those few steps is worth more. Gains stopped at 10 (16 was no better).
+The task and reflection model was `deepseek-chat` with temperatures 0 and 1 respectively. The [harness](research/harness.py) caches responses on disk. Repeating a seed with a new service version or empty cache may give a different response.
 
-## Experiments
+## Recalculate the decisions without API calls
 
-| # | Change | Mean test | Decision |
-|---|---|---|---|
-| 0 | Baseline (upstream `ce5b0d6`) | 0.8667 | — |
-| 1 | Reflection prompt asks to preserve and extend prior rules | 0.8681 | revert |
-| 2 | Staged validation (screen on 25% of valset first) | 0.8729 | revert |
-| 3 | Reflection minibatch 3 → 6 | 0.8983 | **keep** (t = 1.96) |
-| 4 | Reflection minibatch 6 → 10 | 0.9148 | **keep** (t = 2.06) |
-| 5 | Inner refinement chain before full validation | 0.9123 | revert |
-| 6 | Reflection minibatch 10 → 16 | 0.9192 | revert |
-| 7 | Contrastive reflection prompt | 0.8956 | revert |
-| 8 | Failure-focused minibatches | 0.9071 | revert |
+Run these from the repository root. Each command compares a trial with the best setting available at that point.
 
-Reverted changes were run and discarded; only kept changes are in the commit history.
-
-## Benchmark
-
-- `research/tasks.py`: synthetic tasks with hidden rules and deterministic graders that give partial credit and
-  textual feedback. `triage` (support tickets → LABEL/PRIORITY) and `ledger` (free-text payments → normalized records
-  with currency, category and date rules) drive decisions. `shipping` (zone map, per-kg rates, express, fragile and
-  member rules) is held out for confirmation only.
-- Splits: 30 train / 40 validation / 120 test from a fixed generator seed.
-- Models: DeepSeek `deepseek-chat` as task model (temperature 0) and reflection model (temperature 1), disk-cached.
-- Metric: test score of GEPA's returned best candidate, 2 tasks × 5 seeds, 300 metric calls per run.
-- Decision rule: keep iff mean delta ≥ +0.015 and paired t ≥ 1.5 over the 10 matched runs (`research/compare.py`).
-
-## Reproduce
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\pip install -e .
-$env:DEEPSEEK_API_KEY = "<your key>"
-$env:PYTHONUTF8 = "1"
-.\.venv\Scripts\python research/harness.py --tag mine --budget 300 --minibatch 3
-.\.venv\Scripts\python research/harness.py --tag mine10 --budget 300
-.\.venv\Scripts\python research/compare.py mine mine10
+```sh
+python research/compare.py baseline e3
+python research/compare.py e3 e4
+python research/compare.py e4 e6
+python research/compare.py heldout_upstream heldout_best --json
 ```
 
-`research/results/` holds every run record: test score, the best prompt found, validation scores and the candidate tree.
-A 10-run experiment costs about $0.35 in API calls. `research/local_lm.py` is an optional local-GPU task model with a
-VRAM cap; it was not used for the reported results.
+The paired statistic uses the sample standard deviation of the score differences divided by the square root of the number of pairs as its standard error. Constant differences have no defined t statistic. The keep rule applies only to the ten development pairs. It was a selection heuristic across repeated experiments.
 
-## Limits
+[Regression tests](tests/test_research_compare.py) check all eight recorded decisions, pairing, invalid records, the shipping totals and the default sampler size. From a checkout with `uv` installed, run
 
-Synthetic hidden-rule tasks, one task/reflection model, 300-call budgets and 5–8 seeds per comparison. The held-out
-confirmation is one task. Larger budgets, other models and real tasks may change the best minibatch size.
+```sh
+uv run --frozen --extra dev python -m pytest tests/test_research_compare.py -q
+```
+
+## Running a new comparison
+
+A fresh run calls an external model service and can incur charges. In a separate environment, install this checkout, set `DEEPSEEK_API_KEY` in the environment, and use **new tags**. The harness reuses saved per-seed files for an existing tag. The cost estimate uses historical prices.
+
+```sh
+python -m pip install -e . requests
+python research/harness.py --tag new3 --tasks shipping --seeds 0,1,2,3,4,5,6,7 --budget 300 --minibatch 3
+python research/harness.py --tag new10 --tasks shipping --seeds 0,1,2,3,4,5,6,7 --budget 300 --minibatch 10
+python research/compare.py new3 new10
+```
+
+The original confirmation used eight workers. Add `--workers 8` to match that setting. To run the development tasks, omit `--tasks` and `--seeds`. The earlier experiments used ten workers. The local model option was outside these runs.
+
+## Boundaries of the evidence
+
+The two shipping records use the same stopping threshold but different numbers of metric calls. The batch-3 runs each recorded 316 calls. Two batch-10 runs recorded 300 and six recorded 340. Call counts are absent from some earlier development records. No cost-normalized benefit is established.
+
+The eight seeds share one generated shipping task. The result does not estimate variation across tasks, other model providers or larger budgets. The upstream AIME replay tests specify their recorded batch size of three. They check replay behavior separately from the research setting.

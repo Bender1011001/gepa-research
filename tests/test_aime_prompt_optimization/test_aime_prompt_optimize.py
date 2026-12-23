@@ -41,6 +41,7 @@ def test_aime_prompt_optimize(mocked_lms, recorder_dir):
     print("Running GEPA optimization process...")
     gepa_result = gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,

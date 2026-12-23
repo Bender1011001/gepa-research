@@ -919,6 +919,7 @@ def test_e2e_resume_run(mocked_lms, run_dir):
 
     first_run = gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,
@@ -932,6 +933,7 @@ def test_e2e_resume_run(mocked_lms, run_dir):
     # the result should have `total_metric_calls` equal to the amount from the previous run.
     second_run = gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,

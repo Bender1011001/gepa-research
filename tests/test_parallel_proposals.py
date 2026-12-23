@@ -233,6 +233,7 @@ def _run_recorded_optimization(aime_lms, sampling_strategy=None, selection_strat
     log = _EventLog()
     result = gepa.optimize(
         seed_candidate={"system_prompt": _AIME_SEED_PROMPT},
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset[:10],
         valset=valset[:10],
         adapter=DefaultAdapter(model=task_lm),

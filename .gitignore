@@ -221,3 +221,7 @@ archive/
 # Local MLflow tracking artifacts (TrackingConfig(use_mlflow=True))
 mlflow.db
 mlruns/
+
+# Temporary model response cache and database journals
+research/cache.sqlite*
+mlflow.db-*

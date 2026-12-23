@@ -1,18 +1,18 @@
-# GEPA algorithm research loop
+# GEPA experiment log
 
-Branch: `research-loop` (local only). Each experiment = one change to `src/gepa/`, run on the same benchmark and seeds as the
-current best. **Keep** if mean held-out test score improves by more than the noise margin; otherwise **revert**.
+Each trial changed one aspect of the optimizer. The task and seed pairs stayed fixed.
+The development comparisons below used the best retained setting at the time.
+[Methods and limitations](../RESEARCH.md) · [Saved results](results/)
 
 ## Benchmark (`research/harness.py`, `research/tasks.py`)
 - Tasks: `triage` (support message -> LABEL/PRIORITY with hidden precedence rules) and `ledger` (free-text payment ->
   `LAST, First | YYYY-MM-DD | amount | CATEGORY`). Deterministic graders with partial credit and textual feedback.
 - Splits: 30 train / 40 val / 120 held-out test (fixed generator seed 1234).
 - Task LM: DeepSeek `deepseek-chat`, temperature 0. Reflection LM: `deepseek-chat`, temperature 1. Both disk-cached.
-  (Local GPU is not used: the machine hard-resets under GPU load.)
-- Metric: held-out test score of GEPA's returned best candidate; mean over 2 tasks x 5 seeds, fixed metric-call budget.
+- Metric: held-out test score of GEPA's returned best candidate; mean over 2 tasks x 5 seeds, the same configured stopping threshold.
 
 Decision rule (fixed before any experiment): KEEP iff mean delta >= +0.015 and paired t >= 1.5 over the 10 matched
-(task, seed) runs (`research/compare.py`). Budget 300 metric calls per run. Baseline cost ~$0.35 per 10-run experiment.
+(task, seed) runs (`research/compare.py`). The threshold was 300 metric calls per run. Some runs completed more calls before stopping.
 
 ## Results
 
@@ -30,5 +30,7 @@ Decision rule (fixed before any experiment): KEEP iff mean delta >= +0.015 and p
 
 ## Held-out confirmation (task never used for keep/revert decisions)
 
-`shipping` quotes (hidden zone map, per-kg rates, express/fragile/member rules), 8 seeds, budget 300.
+`shipping` quotes (hidden zone map, per-kg rates, express/fragile/member rules), 8 seeds, threshold 300.
 Upstream defaults (minibatch 3) **0.4526** -> current best (minibatch 10) **0.5344**: delta **+0.082**, paired t = 3.19, 7/8 wins.
+
+The two settings averaged 316 and 330 recorded evaluations per run respectively. See the [paired comparison](compare.py) for the per-seed data.

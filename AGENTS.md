@@ -1,4 +1,11 @@
-# GEPA
+# GEPA research fork
+
+Start with [README.md](README.md) for this fork and [RESEARCH.md](RESEARCH.md) for the experiment protocol. The engine and its core tests come from upstream GEPA. This fork uses ten examples for reflection by default. Cached AIME tests replay the upstream batch of three.
+
+- Recompute the shipping comparison offline with `uv run --no-project python research/compare.py heldout_upstream heldout_best --json`.
+- Check the chart with `uv run --no-project python research/plot_shipping.py --check`.
+- Run research tests with `uv run --frozen --extra dev python -m pytest -q tests/test_research_compare.py`.
+- `research/harness.py` calls a paid model service. Use new tags for new runs. Keep saved results and replay data intact.
 
 GEPA (Genetic-Pareto) is a Python framework for optimizing text components (AI prompts, code, instructions) using LLM-based reflection and Pareto-efficient evolutionary search.
 

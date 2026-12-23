@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 399" role="img" aria-labelledby="title desc">
+<title id="title">Shipping task scores by seed</title>
+<desc id="desc">Batch ten scored higher on 7 of 8 paired seeds. Each line connects one pair of scores. A ring represents three examples, a filled circle ten.</desc>
+<style>text {font: 15px system-ui,sans-serif; fill:#344761} .value {font: 15px monospace} .heading {font:bold 21px system-ui,sans-serif}</style>
+<rect width="890" height="399" fill="#f7f9fc" rx="12"/>
+<text x="26" y="38" class="heading">Shipping score by seed</text>
+<circle cx="424" cy="31" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<text x="440" y="37">3 examples</text>
+<circle cx="577" cy="31" r="6.5" fill="#00776d"/>
+<text x="593" y="37">10 examples</text>
+<text x="26" y="79">Seed</text><text x="814" y="79" text-anchor="middle">Change</text>
+<path d="M108.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="108.0" y="79" text-anchor="middle">0.35</text>
+<path d="M230.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="230.0" y="79" text-anchor="middle">0.40</text>
+<path d="M352.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="352.0" y="79" text-anchor="middle">0.45</text>
+<path d="M474.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="474.0" y="79" text-anchor="middle">0.50</text>
+<path d="M596.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="596.0" y="79" text-anchor="middle">0.55</text>
+<path d="M718.0 92V350" stroke="#d2dce9"/>
+<text class="value" x="718.0" y="79" text-anchor="middle">0.60</text>
+<text x="42" y="115" class="value">0</text>
+<path d="M189.3 110H606.2" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="189.3" cy="110" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="606.2" cy="110" r="6.5" fill="#00776d"/>
+<text x="814" y="115" text-anchor="middle" class="value">+0.1708</text>
+<text x="42" y="147" class="value">1</text>
+<path d="M423.2 142H545.2" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="423.2" cy="142" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="545.2" cy="142" r="6.5" fill="#00776d"/>
+<text x="814" y="147" text-anchor="middle" class="value">+0.0500</text>
+<text x="42" y="179" class="value">2</text>
+<path d="M311.3 174H535.0" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="311.3" cy="174" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="535.0" cy="174" r="6.5" fill="#00776d"/>
+<text x="814" y="179" text-anchor="middle" class="value">+0.0917</text>
+<text x="42" y="211" class="value">3</text>
+<path d="M189.3 206H636.7" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="189.3" cy="206" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="636.7" cy="206" r="6.5" fill="#00776d"/>
+<text x="814" y="211" text-anchor="middle" class="value">+0.1833</text>
+<text x="42" y="243" class="value">4</text>
+<path d="M504.5 238H565.5" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="504.5" cy="238" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="565.5" cy="238" r="6.5" fill="#00776d"/>
+<text x="814" y="243" text-anchor="middle" class="value">+0.0250</text>
+<text x="42" y="275" class="value">5</text>
+<path d="M362.2 270H646.8" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="362.2" cy="270" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="646.8" cy="270" r="6.5" fill="#00776d"/>
+<text x="814" y="275" text-anchor="middle" class="value">+0.1167</text>
+<text x="42" y="307" class="value">6</text>
+<path d="M382.5 302H484.2" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="382.5" cy="302" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="484.2" cy="302" r="6.5" fill="#00776d"/>
+<text x="814" y="307" text-anchor="middle" class="value">+0.0417</text>
+<text x="42" y="339" class="value">7</text>
+<path d="M504.5 334H443.5" stroke="#7f96ab" stroke-width="3"/>
+<circle cx="504.5" cy="334" r="6" stroke="#4a5a73" stroke-width="2.5" fill="#fff"/>
+<circle cx="443.5" cy="334" r="6.5" fill="#00776d"/>
+<text x="814" y="339" text-anchor="middle" class="value">-0.0250</text>
+<text x="26" y="380">Mean metric calls per run: 316 for batch 3 and 330 for batch 10.</text>
+</svg>

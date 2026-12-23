@@ -140,6 +140,7 @@ def test_callbacks_during_optimization(mocked_lms, recorder_dir):
     print("Running GEPA optimization process with callbacks...")
     gepa_result = gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,
@@ -304,6 +305,7 @@ def test_multiple_callbacks_all_receive_events(mocked_lms, recorder_dir):
 
     gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,
@@ -362,6 +364,7 @@ def test_partial_callback_implementation(mocked_lms, recorder_dir):
     # This should not raise any errors
     gepa.optimize(
         seed_candidate=seed_prompt,
+        reflection_minibatch_size=3,  # Match the recorded upstream AIME requests.
         trainset=trainset,
         valset=valset,
         adapter=adapter,
