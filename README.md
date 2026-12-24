@@ -48,4 +48,4 @@ The development scores were reused to make decisions. The separate shipping comp
 
 The [task generators](research/tasks.py), [experiment harness](research/harness.py), saved comparisons and the [batch default](src/gepa/api.py) are the research work here. [GEPA and its underlying optimizer](https://github.com/gepa-ai/gepa) are the work of the upstream authors. The default of 10 applies to this checkout's `gepa.optimize` with the epoch-shuffled sampler. Use `reflection_minibatch_size=3` to request the upstream setting.
 
-[Reproduction guide](RESEARCH.md) · [GEPA documentation](https://gepa-ai.github.io/gepa/) · [License](LICENSE)
+[Reproduction guide](RESEARCH.md) · [GEPA documentation](https://gepa.dev/) · [License](LICENSE)
